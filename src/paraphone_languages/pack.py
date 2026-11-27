@@ -1,0 +1,136 @@
+import csv
+import hashlib
+from pathlib import Path
+
+from .config import Recipe, SourceSpec
+from .dictionary import write_dict
+from .folding import Folding, compute_onsets
+from .langpack import (
+    LanguagePack,
+    PhoneticForm,
+    Provenance,
+    SourceProvenance,
+    SynthConfig,
+    WuggyFormConfig,
+    write_language_pack,
+)
+from .parsers import PARSERS
+from .phon import DictEntry, Phoneme
+from .utils import logger
+
+
+def _load_vowels(path: Path) -> list[Phoneme]:
+    """Load the vowel inventory, preserving file order."""
+    return path.read_text().split()
+
+
+def _fold_entries(entries: list[DictEntry], folding: Folding) -> list[DictEntry]:
+    """Fold phonemes AND the syllabic structure (both are in source-dialect phonemes)."""
+    folded: list[DictEntry] = []
+    for word, phonemes, syllabic in entries:
+        try:
+            folded_phonemes = folding.fold(phonemes)
+            folded_syllabic = (
+                None if syllabic is None else [folding.fold(syl) for syl in syllabic]
+            )
+        except ValueError as err:
+            logger.warning(f"skipping {word!r}: {err}")
+            continue
+        folded.append((word, folded_phonemes, folded_syllabic))
+    return folded
+
+
+def _merge_dicts(
+    recipe: Recipe,
+    sources: dict[str, SourceSpec],
+    resolved: dict[str, dict[str, Path]],
+    data_dir: Path,
+) -> tuple[list[DictEntry], dict[str, SourceProvenance]]:
+    """Fold every phonetic source to IPA and merge into one dict; first source (recipe
+    order) to contain a lowercased word wins."""
+    merged: dict[str, DictEntry] = {}
+    provenance: dict[str, SourceProvenance] = {}
+    for spec in recipe.dictionaries:
+        if not spec.phonetic:
+            continue
+        entries = list(PARSERS[spec.parser](resolved[spec.source]))
+        if spec.folding is not None:
+            entries = _fold_entries(
+                entries, Folding.from_csv(data_dir / "foldings" / spec.folding)
+            )
+        added = 0
+        for word, phonemes, syllabic in entries:
+            key = word.lower()
+            if key not in merged:
+                merged[key] = (key, phonemes, syllabic)
+                added += 1
+        logger.info(f"{spec.name}: +{added} words")
+        provenance[spec.name] = SourceProvenance(
+            version=sources[spec.source].version,
+            folded=spec.folding is not None,
+            redistributable=sources[spec.source].redistributable,
+        )
+    return [merged[word] for word in sorted(merged)], provenance
+
+
+def _onset_list(onsets: set[tuple[Phoneme, ...]]) -> list[str]:
+    """Flatten onset clusters to sorted space-joined strings for inlining."""
+    return sorted(" ".join(onset) for onset in onsets)
+
+
+def _load_folding_map(path: Path) -> dict[str, str]:
+    """Read a folding CSV (header + `orig,ipa` rows) into an inlinable {orig: ipa} map."""
+    with path.open(newline="") as folding_file:
+        rows = list(csv.reader(folding_file))
+    return {row[0]: row[1] for row in rows[1:] if len(row) >= 2}
+
+
+def _sha256(path: Path) -> str:
+    return f"sha256:{hashlib.sha256(path.read_bytes()).hexdigest()}"
+
+
+def build_pack(
+    recipe: Recipe,
+    sources: dict[str, SourceSpec],
+    resolved: dict[str, dict[str, Path]],
+    data_dir: Path,
+    out_dir: Path,
+    generator: str,
+    built_at: str,
+) -> LanguagePack:
+    """Assemble a two-file pack (`<lang>.yaml` + `dict.csv`) under `out_dir`."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    vowels = _load_vowels(data_dir / "vowels" / f"{recipe.vowels}.txt")
+
+    merged, source_provenance = _merge_dicts(recipe, sources, resolved, data_dir)
+    dict_path = out_dir / "dict.csv"
+    write_dict(dict_path, merged)
+    logger.info(f"merged dict: {len(merged)} words")
+
+    phonemizer_folding = (
+        _load_folding_map(data_dir / "foldings" / recipe.phonemizer_folding)
+        if recipe.phonemizer_folding is not None
+        else {}
+    )
+
+    pack = LanguagePack(
+        lang=recipe.lang,
+        canonical=recipe.canonical,
+        phonetic=PhoneticForm(
+            vowels=vowels,
+            dictionary=dict_path.name,
+            onsets=_onset_list(compute_onsets(merged, set(vowels))),
+            phonemizer_folding=phonemizer_folding,
+            wuggy=WuggyFormConfig(transform=recipe.wuggy_transform),
+        ),
+        synth=SynthConfig(tts_alphabet=recipe.synth.tts_alphabet),
+        provenance=Provenance(
+            built_at=built_at,
+            generator=generator,
+            redistributable=all(p.redistributable for p in source_provenance.values()),
+            sources=source_provenance,
+        ),
+        checksums={dict_path.name: _sha256(dict_path)},
+    )
+    write_language_pack(out_dir / f"{recipe.lang}.yaml", pack)
+    return pack

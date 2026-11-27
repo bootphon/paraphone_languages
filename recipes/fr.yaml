@@ -1,0 +1,22 @@
+lang: fr
+canonical: ipa
+
+dictionaries:
+  - name: lexique # primary: curated lexicon, carries syllabification
+    parser: lexique
+    source: lexique
+    folding: fr/lexique.csv
+  - name: cmu_fr # fills gaps (no syllabification)
+    parser: cmu
+    source: cmu_fr
+    folding: fr/cmu.csv
+  - name: insee # word-only names; excluded from the phonetic dict for now (see note)
+    parser: insee
+    source: insee
+
+phonemizer_folding: fr/phonemizer.csv
+vowels: fr
+
+wuggy_transform: onc_by_vowel
+synth:
+  tts_alphabet: ipa

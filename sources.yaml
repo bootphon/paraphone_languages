@@ -1,0 +1,35 @@
+# How each raw source is obtained. kind: url (download, must be redistributable) | data (committed in
+# this repo under data/) | local (licensed; supplied at build time via --source NAME=PATH or $ENV).
+
+cmu_en:
+  kind: url
+  url: "https://raw.githubusercontent.com/cmusphinx/cmudict/master/cmudict.dict"
+  redistributable: true
+  version: "cmudict@master"
+
+cmu_fr:
+  kind: data
+  path: sources/cmu_fr.txt
+  redistributable: true
+  version: "bundled"
+
+lexique:
+  kind: url
+  url: "http://www.lexique.org/databases/Lexique383/Lexique383.tsv"
+  redistributable: true
+  version: "383"
+
+insee:
+  kind: data
+  files:
+    firstnames: sources/insee_firstnames.csv
+    lastnames: sources/insee_lastnames.csv
+  redistributable: true
+  version: "insee"
+
+celex:
+  kind: local
+  env: CELEX_PATH
+  redistributable: false
+  version: "CELEX2 epw"
+  note: "Licensed CELEX2 (english epw/epw.cd). Provide --source celex=/path/to/epw.cd or $CELEX_PATH."

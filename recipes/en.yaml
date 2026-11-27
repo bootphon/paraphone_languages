@@ -1,0 +1,19 @@
+lang: en
+canonical: ipa # all foldings target IPA; the pack's internal phoneme set
+
+dictionaries:
+  - name: cmu_en
+    parser: cmu
+    source: cmu_en
+    folding: en/cmu.csv
+  - name: celex
+    parser: celex
+    source: celex
+    folding: en/celex.csv
+
+phonemizer_folding: en/phonemizer.csv # espeak/phonemizer output -> IPA
+vowels: en
+
+wuggy_transform: onc_by_vowel # phonetic: split syllable phonemes at the vowel
+synth:
+  tts_alphabet: ipa # canonical IPA -> Google TTS SSML

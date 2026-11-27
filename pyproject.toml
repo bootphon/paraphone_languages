@@ -1,0 +1,22 @@
+[project]
+name = "paraphone-languages"
+version = "0.1.0"
+description = "Builds per-language resource packs (dictionaries, foldings, onsets) consumed by paraphone."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+dependencies = [
+    "polars>=1.0",
+    "pydantic>=2.0",
+    "pyyaml>=6.0",
+]
+
+[project.scripts]
+paraphone-languages = "paraphone_languages.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.9.27,<0.10.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = ["ruff", "mypy"]
