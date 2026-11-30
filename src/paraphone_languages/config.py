@@ -37,6 +37,20 @@ class DictSpec(pydantic.BaseModel):
         return self.parser != "insee"
 
 
+class OrthographicVowels(pydantic.BaseModel):
+    """Grapheme nucleus patterns, ordered longest-first; may contain regex lookarounds."""
+
+    digraphs: list[str] = pydantic.Field(default_factory=list)
+    accented: list[str] = pydantic.Field(default_factory=list)
+    single: list[str]
+
+
+class OrthographicSpec(pydantic.BaseModel):
+    source: str  # a source yielding word -> syllabified spelling (celex eow)
+    vowels: OrthographicVowels
+    wuggy_transform: str = "pre_transform"
+
+
 class SynthSpec(pydantic.BaseModel):
     tts_alphabet: str = "ipa"  # canonical -> Google TTS SSML <phoneme alphabet=...>
 
@@ -49,6 +63,7 @@ class Recipe(pydantic.BaseModel):
     vowels: str  # key under data/vowels, e.g. "en" -> data/vowels/en.txt
     wuggy_transform: str = "onc_by_vowel"  # phonetic wuggy segmentation strategy
     synth: SynthSpec = pydantic.Field(default_factory=SynthSpec)
+    orthographic: OrthographicSpec | None = None
 
 
 def load_sources(path: Path) -> dict[str, SourceSpec]:

@@ -33,3 +33,10 @@ celex:
   redistributable: false
   version: "CELEX2 epw"
   note: "Licensed CELEX2 (english epw/epw.cd). Provide --source celex=/path/to/epw.cd or $CELEX_PATH."
+
+celex_ortho:
+  kind: local
+  env: CELEX_ORTHO_PATH
+  redistributable: false
+  version: "CELEX2 eow"
+  note: "Licensed CELEX2 (english orthography wordforms eow.cd). Provide --source celex_ortho=/path/to/eow.cd or $CELEX_ORTHO_PATH."

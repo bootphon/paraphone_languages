@@ -7,6 +7,8 @@ from .dictionary import write_dict
 from .folding import Folding, compute_onsets
 from .langpack import (
     LanguagePack,
+    OrthographicForm,
+    OrthographicVowels,
     PhoneticForm,
     Provenance,
     SourceProvenance,
@@ -15,6 +17,7 @@ from .langpack import (
     write_language_pack,
 )
 from .parsers import PARSERS
+from .parsers.celex_ortho import parse as parse_ortho
 from .phon import DictEntry, Phoneme
 from .utils import logger
 
@@ -38,6 +41,31 @@ def _fold_entries(entries: list[DictEntry], folding: Folding) -> list[DictEntry]
             continue
         folded.append((word, folded_phonemes, folded_syllabic))
     return folded
+
+
+def _load_ortho(
+    recipe: Recipe,
+    sources: dict[str, SourceSpec],
+    resolved: dict[str, dict[str, Path]],
+) -> tuple[dict[str, str], dict[str, SourceProvenance]]:
+    """Parse the orthographic source into a {word: syllabified-spelling} map (first wins)."""
+    if recipe.orthographic is None:
+        return {}, {}
+    src = recipe.orthographic.source
+    ortho: dict[str, str] = {}
+    for word, syllabic in parse_ortho(resolved[src]):
+        key = word.lower()
+        if key not in ortho:
+            ortho[key] = syllabic.lower()
+    logger.info(f"orthographic: {len(ortho)} words")
+    provenance = {
+        src: SourceProvenance(
+            version=sources[src].version,
+            folded=False,
+            redistributable=sources[src].redistributable,
+        )
+    }
+    return ortho, provenance
 
 
 def _merge_dicts(
@@ -103,8 +131,10 @@ def build_pack(
     vowels = _load_vowels(data_dir / "vowels" / f"{recipe.vowels}.txt")
 
     merged, source_provenance = _merge_dicts(recipe, sources, resolved, data_dir)
+    ortho_map, ortho_provenance = _load_ortho(recipe, sources, resolved)
+    source_provenance.update(ortho_provenance)
     dict_path = out_dir / "dict.csv"
-    write_dict(dict_path, merged)
+    write_dict(dict_path, merged, ortho_map)
     logger.info(f"merged dict: {len(merged)} words")
 
     phonemizer_folding = (
@@ -112,6 +142,14 @@ def build_pack(
         if recipe.phonemizer_folding is not None
         else {}
     )
+
+    orthographic = None
+    if recipe.orthographic is not None:
+        orthographic = OrthographicForm(
+            vowels=OrthographicVowels(**recipe.orthographic.vowels.model_dump()),
+            dictionary=dict_path.name,
+            wuggy=WuggyFormConfig(transform=recipe.orthographic.wuggy_transform),
+        )
 
     pack = LanguagePack(
         lang=recipe.lang,
@@ -123,6 +161,7 @@ def build_pack(
             phonemizer_folding=phonemizer_folding,
             wuggy=WuggyFormConfig(transform=recipe.wuggy_transform),
         ),
+        orthographic=orthographic,
         synth=SynthConfig(tts_alphabet=recipe.synth.tts_alphabet),
         provenance=Provenance(
             built_at=built_at,

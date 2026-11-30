@@ -17,3 +17,28 @@ vowels: en
 wuggy_transform: onc_by_vowel # phonetic: split syllable phonemes at the vowel
 synth:
   tts_alphabet: ipa # canonical IPA -> Google TTS SSML
+
+orthographic:
+  source: celex_ortho
+  wuggy_transform: pre_transform # regex ONC split on grapheme nuclei
+  vowels:
+    digraphs:
+      [
+        "aa",
+        "ea",
+        "ee",
+        "ia",
+        "ie",
+        "io(?!u)",
+        "oo",
+        "oe",
+        "ou",
+        "(?<!q)ui(?=.)",
+        "ei",
+        "eu",
+        "ae",
+        "ey(?=.)",
+        "oa",
+      ]
+    accented: ["à", "ê", "è", "é", "â", "ô", "ü"]
+    single: ["a", "e", "i(?!ou)", "o", "(?<!q)u", "y(?![aeiou])"]

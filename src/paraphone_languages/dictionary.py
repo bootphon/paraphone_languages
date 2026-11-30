@@ -6,17 +6,25 @@ import polars as pl
 from .phon import DictEntry, fmt_syllabic
 
 DICT_SCHEMA = pl.Schema(
-    {"word": pl.String, "phonetic": pl.String, "syllabic": pl.String}
+    {
+        "word": pl.String,
+        "phonetic": pl.String,
+        "syllabic": pl.String,
+        "ortho_syllabic": pl.String,
+    }
 )
 
 
-def write_dict(path: Path, entries: t.Iterable[DictEntry]) -> int:
-    """Write dictionary entries as a `word\\tphonetic\\tsyllabic` TSV; return the row count."""
+def write_dict(
+    path: Path, entries: t.Iterable[DictEntry], ortho: dict[str, str]
+) -> int:
+    """Write a `word\\tphonetic\\tsyllabic\\tortho_syllabic` TSV; ortho joined by word."""
     rows = [
         {
             "word": word,
             "phonetic": " ".join(phonemes),
             "syllabic": fmt_syllabic(syllables) if syllables else "",
+            "ortho_syllabic": ortho.get(word, ""),
         }
         for word, phonemes, syllables in entries
     ]

@@ -36,6 +36,20 @@ class PhoneticForm(pydantic.BaseModel):
     wuggy: WuggyFormConfig = pydantic.Field(default_factory=WuggyFormConfig)
 
 
+class OrthographicVowels(pydantic.BaseModel):
+    digraphs: list[str] = pydantic.Field(default_factory=list)
+    accented: list[str] = pydantic.Field(default_factory=list)
+    single: list[str]
+
+
+class OrthographicForm(pydantic.BaseModel):
+    vowels: OrthographicVowels
+    dictionary: str  # same dict.csv; orthographic syllabification is the `ortho_syllabic` column
+    wuggy: WuggyFormConfig = pydantic.Field(
+        default_factory=lambda: WuggyFormConfig(transform="pre_transform")
+    )
+
+
 class SynthConfig(pydantic.BaseModel):
     tts_alphabet: str = "ipa"  # canonical -> Google TTS SSML <phoneme alphabet=...>
 
@@ -62,6 +76,7 @@ class LanguagePack(pydantic.BaseModel):
     phonetic: PhoneticForm
     synth: SynthConfig = pydantic.Field(default_factory=SynthConfig)
     provenance: Provenance
+    orthographic: OrthographicForm | None = None
     checksums: dict[str, str] = pydantic.Field(default_factory=dict)
 
 

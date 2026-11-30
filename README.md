@@ -54,7 +54,9 @@ uv sync          # Python ≥ 3.12; deps: polars, pydantic, PyYAML
 
 ```sh
 # English (CELEX is licensed — supply it locally):
-paraphone-languages build en --source celex=/path/to/epw.cd     # or set $CELEX_PATH
+paraphone-languages build en \
+  --source celex=/path/to/CELEX2/english/epw/epw.cd \
+  --source celex_ortho=/path/to/CELEX2/english/eow/eow.cd
 
 # French (all sources public/committed — just needs network for Lexique):
 paraphone-languages build fr
