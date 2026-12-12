@@ -33,7 +33,7 @@ celex:
   redistributable: false
   version: "CELEX2 english"
   files:
-    phonetic: epw.cd # phonology wordforms -> phonetic dict
-    orthographic: eow.cd # orthography wordforms -> orthographic syllabification + POS join key
-    syntax: esl.cd # syntax lemmas -> word class (ClassNum)
+    phonetic: epw/epw.cd # phonology wordforms -> phonetic dict
+    orthographic: eow/eow.cd # orthography wordforms -> orthographic syllabification + POS join key
+    syntax: esl/esl.cd # syntax lemmas -> word class (ClassNum)
   note: "Licensed CELEX2 english dir. Provide --source celex=/path/to/CELEX2/english or $CELEX_PATH."
