@@ -63,7 +63,8 @@ def compute_onsets(
     """Collect syllable onsets: every leading consonant cluster plus each consonant on its own."""
     onsets: set[tuple[Phoneme, ...]] = set()
     consonants: set[Phoneme] = set()
-    for _, phonemes, _ in entries:
+    for entry in entries:
+        phonemes = entry.phonemes or []
         consonants.update(pho for pho in phonemes if pho not in vowels)
         onset: list[Phoneme] = []
         for pho in phonemes:

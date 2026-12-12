@@ -59,13 +59,11 @@ def _segment(form: str) -> list[str]:
     return phonemes
 
 
-def parse(sources: dict[str, Path]) -> t.Iterator[DictEntry]:
-    """Phonetic dict from `epw.cd` (backslash-separated; col 1 word, col 8 bracketed phon form).
-
-    Syllabic consonants (`n,` `l,` `m,` `N,`) are kept so the folding expands them to
-    schwa+consonant. An entry whose phon form can't be segmented is skipped with a warning.
-    """
-    text = _celex_file(sources, "epw.cd").read_text(encoding="utf-8", errors="replace")
+def _phonetic(root: Path) -> t.Iterator[tuple[str, list[str], list[list[str]]]]:
+    """(word, phonemes, syllables) from epw.cd (col 1 word, col 8 bracketed phon form)."""
+    text = _celex_file({"main": root}, "epw.cd").read_text(
+        encoding="utf-8", errors="replace"
+    )
     for raw_line in text.splitlines():
         row = raw_line.strip().split("\\")
         if len(row) <= 8:
@@ -76,35 +74,40 @@ def parse(sources: dict[str, Path]) -> t.Iterator[DictEntry]:
         except ValueError as err:
             logger.warning(f"skipping {row[1]!r}: {err}")
             continue
-        phonemes = [pho for syllable in syllables for pho in syllable]
-        yield row[1], phonemes, syllables, None  # POS joined separately (parse_pos)
+        yield row[1], [pho for syl in syllables for pho in syl], syllables
 
 
-def parse_orthographic(sources: dict[str, Path]) -> t.Iterator[tuple[str, str]]:
-    """word -> hyphen-syllabified spelling from `eow.cd` (col 1 word, col 8 syllabification)."""
-    text = _celex_file(sources, "eow.cd").read_text(encoding="utf-8", errors="replace")
+def _ortho_map(root: Path) -> dict[str, str]:
+    """word -> hyphen-syllabified spelling from eow.cd (first spelling wins)."""
+    text = _celex_file({"main": root}, "eow.cd").read_text(
+        encoding="utf-8", errors="replace"
+    )
+    ortho: dict[str, str] = {}
     for raw_line in text.splitlines():
         row = raw_line.split("\\")
         if len(row) <= 8:
             continue
-        yield row[1], row[8]
+        ortho.setdefault(row[1].lower(), row[8].lower())
+    return ortho
 
 
-def parse_pos(sources: dict[str, Path]) -> dict[str, str]:
-    """word -> UPOS: `esl.cd` (IdNum -> ClassNum) joined to `eow.cd` (word -> IdNumLemma).
-
-    A word with several lemma readings takes the class of its highest-frequency (Cob) wordform.
-    """
+def _pos_map(root: Path) -> dict[str, str]:
+    """word -> UPOS: esl.cd (IdNum -> ClassNum) joined to eow.cd (word -> IdNumLemma, max Cob)."""
     lemma_class: dict[str, str] = {}
-    esl = _celex_file(sources, "esl.cd").read_text(encoding="utf-8", errors="replace")
-    for line in esl.splitlines():
+    for line in (
+        _celex_file({"main": root}, "esl.cd")
+        .read_text(encoding="utf-8", errors="replace")
+        .splitlines()
+    ):
         row = line.split("\\")
         if len(row) > 3:
-            lemma_class[row[0]] = row[3]  # IdNum -> ClassNum
-
-    best: dict[str, tuple[int, str]] = {}  # word -> (cob, classnum)
-    eow = _celex_file(sources, "eow.cd").read_text(encoding="utf-8", errors="replace")
-    for line in eow.splitlines():
+            lemma_class[row[0]] = row[3]
+    best: dict[str, tuple[int, str]] = {}
+    for line in (
+        _celex_file({"main": root}, "eow.cd")
+        .read_text(encoding="utf-8", errors="replace")
+        .splitlines()
+    ):
         row = line.split("\\")
         if len(row) <= 3:
             continue
@@ -115,9 +118,24 @@ def parse_pos(sources: dict[str, Path]) -> dict[str, str]:
         cob_value = int(cob) if cob.isdigit() else 0
         if word not in best or cob_value > best[word][0]:
             best[word] = (cob_value, classnum)
-
     return {
         word: _CLASSNUM_TO_UPOS[classnum]
         for word, (_, classnum) in best.items()
         if classnum in _CLASSNUM_TO_UPOS
     }
+
+
+def parse(sources: dict[str, Path]) -> t.Iterator[DictEntry]:
+    """CELEX english dir -> rich entries (phonetic from epw, ortho + POS joined by word)."""
+    root = sources["main"]
+    ortho = _ortho_map(root)
+    pos = _pos_map(root)
+    for word, phonemes, syllables in _phonetic(root):
+        key = word.lower()
+        yield DictEntry(
+            word=word,
+            phonemes=phonemes,
+            syllabic=syllables,
+            ortho_syllabic=ortho.get(key),
+            pos=pos.get(key),
+        )

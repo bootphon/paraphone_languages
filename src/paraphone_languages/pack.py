@@ -17,7 +17,6 @@ from .langpack import (
     write_language_pack,
 )
 from .parsers import PARSERS
-from .parsers.celex import parse_orthographic, parse_pos
 from .phon import DictEntry, Phoneme
 from .utils import logger
 
@@ -28,78 +27,71 @@ def _load_vowels(path: Path) -> list[Phoneme]:
 
 
 def _fold_entries(entries: list[DictEntry], folding: Folding) -> list[DictEntry]:
-    """Fold phonemes AND the syllabic structure (both are in source-dialect phonemes)."""
+    """Fold phonemes and their syllabification to IPA; ortho/pos pass through untouched."""
     folded: list[DictEntry] = []
-    for word, phonemes, syllabic, pos in entries:
+    for entry in entries:
+        if entry.phonemes is None:
+            folded.append(entry)
+            continue
         try:
-            folded_phonemes = folding.fold(phonemes)
-            folded_syllabic = (
-                None if syllabic is None else [folding.fold(syl) for syl in syllabic]
+            phonemes = folding.fold(entry.phonemes)
+            syllabic = (
+                None
+                if entry.syllabic is None
+                else [folding.fold(syl) for syl in entry.syllabic]
             )
         except ValueError as err:
-            logger.warning(f"skipping {word!r}: {err}")
+            logger.warning(f"skipping {entry.word!r}: {err}")
             continue
-        folded.append((word, folded_phonemes, folded_syllabic, pos))
+        folded.append(entry._replace(phonemes=phonemes, syllabic=syllabic))
     return folded
 
 
-def _load_ortho(
-    recipe: Recipe,
-    sources: dict[str, SourceSpec],
-    resolved: dict[str, dict[str, Path]],
-) -> tuple[dict[str, str], dict[str, SourceProvenance]]:
-    """Parse the orthographic source into a {word: syllabified-spelling} map (first wins)."""
-    if recipe.orthographic is None:
-        return {}, {}
-    src = recipe.orthographic.source
-    ortho: dict[str, str] = {}
-    for word, syllabic in parse_orthographic(resolved[src]):
-        key = word.lower()
-        if key not in ortho:
-            ortho[key] = syllabic.lower()
-    logger.info(f"orthographic: {len(ortho)} words")
-    provenance = {
-        src: SourceProvenance(
-            version=sources[src].version,
-            folded=False,
-            redistributable=sources[src].redistributable,
-        )
-    }
-    return ortho, provenance
+def _combine(primary: DictEntry, secondary: DictEntry) -> DictEntry:
+    """Merge two entries for the same word; `primary` (earlier source) wins per field.
+
+    `phonemes` and `syllabic` move together (one transcription); `ortho_syllabic` and `pos` are
+    word-level and fill independently.
+    """
+    if primary.phonemes is not None:
+        phonemes, syllabic = primary.phonemes, primary.syllabic
+    else:
+        phonemes, syllabic = secondary.phonemes, secondary.syllabic
+    return DictEntry(
+        word=primary.word,
+        phonemes=phonemes,
+        syllabic=syllabic,
+        ortho_syllabic=primary.ortho_syllabic or secondary.ortho_syllabic,
+        pos=primary.pos or secondary.pos,
+    )
 
 
-def _load_pos(recipe: Recipe, resolved: dict[str, dict[str, Path]]) -> dict[str, str]:
-    """word -> UPOS from the recipe's `pos_source` (empty if none)."""
-    if recipe.pos_source is None:
-        return {}
-    pos = parse_pos(resolved[recipe.pos_source])
-    logger.info(f"pos: {len(pos)} words")
-    return pos
-
-
-def _merge_dicts(
+def _merge_sources(
     recipe: Recipe,
     sources: dict[str, SourceSpec],
     resolved: dict[str, dict[str, Path]],
     data_dir: Path,
 ) -> tuple[list[DictEntry], dict[str, SourceProvenance]]:
-    """Fold every phonetic source to IPA and merge into one dict; first source (recipe
-    order) to contain a lowercased word wins."""
+    """Parse + fold every source and merge into one entry per word (first source wins per field).
+
+    Entries that never acquire a phonetic form (e.g. INSEE names) are dropped.
+    """
     merged: dict[str, DictEntry] = {}
     provenance: dict[str, SourceProvenance] = {}
     for spec in recipe.dictionaries:
-        if not spec.phonetic:
-            continue
         entries = list(PARSERS[spec.parser](resolved[spec.source]))
         if spec.folding is not None:
             entries = _fold_entries(
                 entries, Folding.from_csv(data_dir / "foldings" / spec.folding)
             )
         added = 0
-        for word, phonemes, syllabic, pos in entries:
-            key = word.lower()
-            if key not in merged:
-                merged[key] = (key, phonemes, syllabic, pos)
+        for entry in entries:
+            key = entry.word.lower()
+            entry = entry._replace(word=key)
+            if key in merged:
+                merged[key] = _combine(merged[key], entry)
+            else:
+                merged[key] = entry
                 added += 1
         logger.info(f"{spec.name}: +{added} words")
         provenance[spec.name] = SourceProvenance(
@@ -107,7 +99,10 @@ def _merge_dicts(
             folded=spec.folding is not None,
             redistributable=sources[spec.source].redistributable,
         )
-    return [merged[word] for word in sorted(merged)], provenance
+    final = [
+        merged[word] for word in sorted(merged) if merged[word].phonemes is not None
+    ]
+    return final, provenance
 
 
 def _onset_list(onsets: set[tuple[Phoneme, ...]]) -> list[str]:
@@ -138,13 +133,10 @@ def build_pack(
     """Assemble a two-file pack (`<lang>.yaml` + `dict.csv`) under `out_dir`."""
     out_dir.mkdir(parents=True, exist_ok=True)
     vowels = _load_vowels(data_dir / "vowels" / f"{recipe.vowels}.txt")
-
-    merged, source_provenance = _merge_dicts(recipe, sources, resolved, data_dir)
-    ortho_map, ortho_provenance = _load_ortho(recipe, sources, resolved)
-    source_provenance.update(ortho_provenance)
-    pos_map = _load_pos(recipe, resolved)
     dict_path = out_dir / "dict.csv"
-    write_dict(dict_path, merged, ortho_map, pos_map)
+
+    merged, source_provenance = _merge_sources(recipe, sources, resolved, data_dir)
+    write_dict(dict_path, merged)
     logger.info(f"merged dict: {len(merged)} words")
 
     phonemizer_folding = (

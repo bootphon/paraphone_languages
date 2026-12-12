@@ -22,9 +22,6 @@ def build_language(
     cache_dir = data_dir / "cache"
 
     needed = {spec.source for spec in recipe.dictionaries}
-    if recipe.orthographic is not None:
-        needed.add(recipe.orthographic.source)
-
     resolved = {
         name: resolve_source(name, sources[name], data_dir, cache_dir, local_overrides)
         for name in sorted(needed)

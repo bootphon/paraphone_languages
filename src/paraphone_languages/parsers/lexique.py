@@ -39,4 +39,6 @@ def parse(sources: dict[str, Path]) -> t.Iterator[DictEntry]:
         syllabic = [list(syllable) for syllable in syll.split("-")] if syll else None
         cgram: str | None = row["cgram"]
         pos = _CGRAM_TO_UPOS.get(cgram.split(":")[0]) if cgram else None
-        yield row["ortho"], phonemes, syllabic, pos
+        yield DictEntry(
+            word=row["ortho"], phonemes=phonemes, syllabic=syllabic, pos=pos
+        )

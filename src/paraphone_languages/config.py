@@ -31,11 +31,6 @@ class DictSpec(pydantic.BaseModel):
     source: str
     folding: str | None = None  # path under data/foldings, e.g. "en/cmu.csv"
 
-    @property
-    def phonetic(self) -> bool:
-        """Whether this dict contributes phonetic forms (insee is word-only, no phonemes)."""
-        return self.parser != "insee"
-
 
 class OrthographicVowels(pydantic.BaseModel):
     """Grapheme nucleus patterns, ordered longest-first; may contain regex lookarounds."""
@@ -46,7 +41,6 @@ class OrthographicVowels(pydantic.BaseModel):
 
 
 class OrthographicSpec(pydantic.BaseModel):
-    source: str  # a source yielding word -> syllabified spelling (celex eow)
     vowels: OrthographicVowels
     wuggy_transform: str = "pre_transform"
 
@@ -63,9 +57,6 @@ class Recipe(pydantic.BaseModel):
         None  # POS model id (spaCy name or HF repo id) for `extras pos-map`
     )
     pos_model_source: t.Literal["spacy", "huggingface"] = "spacy"
-    pos_source: str | None = (
-        None  # a source yielding word -> UPOS, joined onto the dict by word
-    )
     dictionaries: list[DictSpec]
     phonemizer_folding: str | None = None  # path under data/foldings
     vowels: str  # key under data/vowels, e.g. "en" -> data/vowels/en.txt
