@@ -1,7 +1,8 @@
 Phoneme = str
 Syllable = list[Phoneme]
-# A parsed dictionary entry: word, phonemes, optional syllables (None if the source has no syllabic form).
-DictEntry = tuple[str, list[Phoneme], list[Syllable] | None]
+# A parsed dictionary entry: word, phonemes, optional syllables, optional UPOS tag
+# (syllables None if the source has no syllabic form; pos None if it has no POS).
+DictEntry = tuple[str, list[Phoneme], list[Syllable] | None, str | None]
 
 
 def fmt_syllabic(syllables: list[Syllable]) -> str:

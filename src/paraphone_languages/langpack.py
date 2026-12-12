@@ -73,6 +73,9 @@ class LanguagePack(pydantic.BaseModel):
     format_version: int = LANG_CONFIG_VERSION
     lang: str
     canonical: str = "ipa"
+    no_pos: bool = False
+    pos_model: str | None = None
+    pos_model_source: str = "spacy"
     phonetic: PhoneticForm
     synth: SynthConfig = pydantic.Field(default_factory=SynthConfig)
     provenance: Provenance

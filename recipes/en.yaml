@@ -15,11 +15,15 @@ phonemizer_folding: en/phonemizer.csv # espeak/phonemizer output -> IPA
 vowels: en
 
 wuggy_transform: onc_by_vowel # phonetic: split syllable phonemes at the vowel
+no_pos: false # CELEX esl.cd provides word class (ClassNum -> UPOS), joined by word
+pos_source: celex # word -> UPOS from CELEX eow x esl (spaCy fills PROPN + gaps)
+pos_model: en_core_web_sm
+
 synth:
   tts_alphabet: ipa # canonical IPA -> Google TTS SSML
 
 orthographic:
-  source: celex_ortho
+  source: celex
   wuggy_transform: pre_transform # regex ONC split on grapheme nuclei
   vowels:
     digraphs:

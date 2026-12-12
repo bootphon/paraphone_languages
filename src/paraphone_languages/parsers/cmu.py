@@ -18,4 +18,4 @@ def parse(sources: dict[str, Path]) -> t.Iterator[DictEntry]:
         word, *phonemes = line.split()
         if _SECONDARY_RE.search(word):
             continue
-        yield word.lower(), phonemes, None
+        yield word.lower(), phonemes, None, None

@@ -31,12 +31,9 @@ celex:
   kind: local
   env: CELEX_PATH
   redistributable: false
-  version: "CELEX2 epw"
-  note: "Licensed CELEX2 (english epw/epw.cd). Provide --source celex=/path/to/epw.cd or $CELEX_PATH."
-
-celex_ortho:
-  kind: local
-  env: CELEX_ORTHO_PATH
-  redistributable: false
-  version: "CELEX2 eow"
-  note: "Licensed CELEX2 (english orthography wordforms eow.cd). Provide --source celex_ortho=/path/to/eow.cd or $CELEX_ORTHO_PATH."
+  version: "CELEX2 english"
+  files:
+    phonetic: epw.cd # phonology wordforms -> phonetic dict
+    orthographic: eow.cd # orthography wordforms -> orthographic syllabification + POS join key
+    syntax: esl.cd # syntax lemmas -> word class (ClassNum)
+  note: "Licensed CELEX2 english dir. Provide --source celex=/path/to/CELEX2/english or $CELEX_PATH."

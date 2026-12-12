@@ -58,6 +58,14 @@ class SynthSpec(pydantic.BaseModel):
 class Recipe(pydantic.BaseModel):
     lang: str
     canonical: str = "ipa"  # the internal phoneme alphabet all foldings target
+    no_pos: bool = False  # the dict ships no POS; POS must come from `extras pos-map`
+    pos_model: str | None = (
+        None  # POS model id (spaCy name or HF repo id) for `extras pos-map`
+    )
+    pos_model_source: t.Literal["spacy", "huggingface"] = "spacy"
+    pos_source: str | None = (
+        None  # a source yielding word -> UPOS, joined onto the dict by word
+    )
     dictionaries: list[DictSpec]
     phonemizer_folding: str | None = None  # path under data/foldings
     vowels: str  # key under data/vowels, e.g. "en" -> data/vowels/en.txt

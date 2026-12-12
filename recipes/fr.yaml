@@ -18,5 +18,6 @@ phonemizer_folding: fr/phonemizer.csv
 vowels: fr
 
 wuggy_transform: onc_by_vowel
+pos_model: fr_core_news_sm # UPOS from Lexique cgram in dict.csv; spaCy fills gaps
 synth:
   tts_alphabet: ipa

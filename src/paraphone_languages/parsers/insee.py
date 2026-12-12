@@ -22,4 +22,4 @@ def parse(sources: dict[str, Path]) -> t.Iterator[DictEntry]:
             if word in seen:
                 continue
             seen.add(word)
-            yield word, [], None
+            yield word, [], None, None

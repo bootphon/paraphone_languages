@@ -58,6 +58,16 @@ def resolve_source(
                     f"source {name!r} is local; pass --source {name}=<path> "
                     f"or set ${spec.env}. {spec.note or ''}"
                 )
+            if spec.files:
+                roles: dict[str, Path] = {}
+                for role, filename in spec.files.items():
+                    matches = sorted(path.rglob(filename))
+                    if not matches:
+                        raise FileNotFoundError(
+                            f"source {name!r}: {filename!r} not found under {path}"
+                        )
+                    roles[role] = matches[0]
+                return roles
             return {"main": path}
 
         case "url":
