@@ -19,11 +19,13 @@ build/en/
   dict.csv    # the merged pronunciation dictionary
 ```
 
-- **`dict.csv`** — one canonical-IPA dictionary: `word <tab> phonetic <tab> syllabic`.
+- **`dict.csv`** — one canonical-IPA dictionary:
+  `word <tab> phonetic <tab> syllabic <tab> ortho_syllabic <tab> pos`.
   Merged from every phonetic source in the recipe, folded to IPA, lowercased, deduped,
   and resolved by **priority = recipe order** (the first dict to define a word wins; later
-  dicts only fill gaps). Syllabification is kept where a source provides it.
-- **`en.yaml`** — the complete, self-contained config:
+  dicts only fill gaps). Syllabification, POS and orthographic syllabification are kept where a
+  source provides them.
+- **`<lang>.yaml`** — the complete, self-contained config:
 
   ```yaml
   format_version: 1
@@ -70,6 +72,7 @@ Options: `--source NAME=PATH` (repeatable; for `local` sources), `--out DIR` (de
 
 ```
 recipes/<lang>.yaml   # per-language build recipe (what to build)
+docs/<lang>.md        # per-language data sheet (sources, contents, caveats)
 sources.yaml          # how to obtain each raw source
 data/
   foldings/<lang>/*.csv   # source phoneme set → IPA  (orig,ipa per row)
@@ -100,10 +103,14 @@ Each source declares how it's obtained:
 
 ## Supported languages
 
+Each pack has a short data sheet under [`docs/`](docs/) — sources, licences, contents and
+caveats: [en](docs/en.md) · [fr](docs/fr.md) · [de](docs/de.md).
+
 | lang | phonetic sources | notes |
 |------|------------------|-------|
-| `en` | CMU (url) + CELEX (local) | CELEX is licensed → `--source celex=…`. CMU=GenAm primary, CELEX fills gaps (reorder the recipe for British). |
+| `en` | CMU (url) + CELEX (local) | CELEX is licensed → `--source celex_en=…`. CMU=GenAm primary, CELEX fills gaps (reorder the recipe for British). |
 | `fr` | Lexique (url) + cmu_fr (data) | Lexique primary (carries syllabification). INSEE name lists are committed but not yet merged (word-only; pending a word-list artifact). |
+| `de` | CELEX (local) + WikiPron (data) | CELEX is licensed → `--source celex_de=…`. CELEX primary, WikiPron fills gaps. Largest pack (~337k wordforms). |
 
 ## Adding a language
 
