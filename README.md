@@ -1,6 +1,6 @@
 # paraphone_languages
 
-Builds per-language **resource packs** consumed by [paraphone v2](https://gitlab.cognitive-ml.fr/nhamilakis_workspaces/forks/paraphone). A pack is
+Builds per-language **resource packs** consumed by [paraphone v2](https://github.com/bootphon/paraphone2). A pack is
 everything paraphone needs to run a language — a merged pronunciation dictionary plus the
 phonological config for its pipeline (phonemize, syllabify, wuggy, synth) — assembled from
 public dictionaries and a small per-language recipe.
