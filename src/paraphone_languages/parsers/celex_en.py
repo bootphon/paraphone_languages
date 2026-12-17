@@ -4,6 +4,7 @@ from pathlib import Path
 
 from ..phon import DictEntry
 from ..utils import logger
+from ._celex import CLASSNUM_TO_UPOS, segment
 
 # CELEX2 (english epw) DISC phoneme inventory, used to segment the bracketed phonemic form.
 _PHONEMES = {
@@ -66,43 +67,6 @@ _PHONEMES = {
 _PHONEME_SIZES = sorted({len(pho) for pho in _PHONEMES}, reverse=True)
 _PHON_GROUP_RE = re.compile(r"\[(.+?)\]")
 
-# CELEX English ClassNum -> Universal POS (verified against esl.cd col 4). 11-15 (contracted /
-# rare) are left unmapped; CELEX has no proper-noun class, so PROPN comes from the spaCy map.
-_CLASSNUM_TO_UPOS: dict[str, str] = {
-    "1": "NOUN",
-    "2": "ADJ",
-    "3": "NUM",
-    "4": "VERB",
-    "5": "DET",
-    "6": "PRON",
-    "7": "ADV",
-    "8": "ADP",
-    "9": "CCONJ",
-    "10": "INTJ",
-}
-
-
-def _segment(form: str) -> list[str]:
-    """Greedy longest-match segmentation of a concatenated phonemic form into DISC phonemes.
-
-    Raises:
-        ValueError: if a prefix matches no known phoneme.
-    """
-    original = form
-    phonemes: list[str] = []
-    while form:
-        for size in _PHONEME_SIZES:
-            head = form[:size]
-            if head in _PHONEMES:
-                phonemes.append(head)
-                form = form[size:]
-                break
-        else:
-            raise ValueError(
-                f"cannot segment CELEX phones in {original!r}, stuck at {form!r}"
-            )
-    return phonemes
-
 
 def _phonetic(path: Path) -> t.Iterator[tuple[str, list[str], list[list[str]]]]:
     """(word, phonemes, syllables) from epw.cd (col 1 word, col 8 bracketed phon form)."""
@@ -113,7 +77,7 @@ def _phonetic(path: Path) -> t.Iterator[tuple[str, list[str], list[list[str]]]]:
             continue
         groups = _PHON_GROUP_RE.findall(row[8])
         try:
-            syllables = [_segment(group) for group in groups]
+            syllables = [segment(group, _PHONEMES, _PHONEME_SIZES) for group in groups]
         except ValueError as err:
             logger.warning(f"skipping {row[1]!r}: {err}")
             continue
@@ -151,14 +115,14 @@ def _pos_map(syntax_path: Path, ortho_path: Path) -> dict[str, str]:
         if word not in best or cob_value > best[word][0]:
             best[word] = (cob_value, classnum)
     return {
-        word: _CLASSNUM_TO_UPOS[classnum]
+        word: CLASSNUM_TO_UPOS[classnum]
         for word, (_, classnum) in best.items()
-        if classnum in _CLASSNUM_TO_UPOS
+        if classnum in CLASSNUM_TO_UPOS
     }
 
 
 def parse(sources: dict[str, Path]) -> t.Iterator[DictEntry]:
-    """CELEX -> rich entries (phonetic from epw; ortho + POS joined by word from eow/esl)."""
+    """CELEX English -> rich entries (phonetic from epw; ortho + POS joined by word from eow/esl)."""
     ortho = _ortho_map(sources["orthographic"])
     pos = _pos_map(sources["syntax"], sources["orthographic"])
     for word, phonemes, syllables in _phonetic(sources["phonetic"]):

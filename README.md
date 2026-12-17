@@ -54,10 +54,13 @@ uv sync          # Python ≥ 3.12; deps: polars, pydantic, PyYAML
 
 ```sh
 # English (CELEX is licensed — supply it locally):
-paraphone-languages build en --source celex=/path/to/CELEX2/english 
+paraphone-languages build en --source celex_en=/path/to/CELEX2/english 
 
 # French (all sources public/committed — just needs network for Lexique):
 paraphone-languages build fr
+
+# Deutsche (CELEX is licensed — supply it locally):
+paraphone-languages build de --source celex_de=/path/to/CELEX2/german
 ```
 
 Options: `--source NAME=PATH` (repeatable; for `local` sources), `--out DIR` (default

@@ -6,9 +6,9 @@ dictionaries:
     parser: cmu
     source: cmu_en
     folding: en/cmu.csv
-  - name: celex
-    parser: celex
-    source: celex
+  - name: celex_en
+    parser: celex_en
+    source: celex_en
     folding: en/celex.csv
 
 phonemizer_folding: en/phonemizer.csv # espeak/phonemizer output -> IPA

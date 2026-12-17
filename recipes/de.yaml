@@ -1,0 +1,44 @@
+lang: de
+canonical: ipa
+
+dictionaries:
+  - name: celex_de # primary: curated, carries syllabification + orthography + POS
+    parser: celex_de
+    source: celex_de
+    folding: de/celex.csv
+  - name: wikipron_de # fills gaps (CMU's role for English); post-reform spellings
+    parser: cmu # WikiPron is `word<TAB>space-separated IPA` — same shape as CMU
+    source: wikipron_de
+    folding: de/wikipron.csv
+
+phonemizer_folding: de/phonemizer.csv
+vowels: de
+
+wuggy_transform: onc_by_vowel
+pos_model: de_core_news_sm # UPOS from CELEX gsl ClassNum in dict.csv; spaCy fills gaps
+synth:
+  tts_alphabet: ipa
+
+# Reasonable German grapheme-ONC draft for the orthographic wuggy path (least-exercised; verify
+# if you build the orthographic benchmark). ortho_syllabic in dict.csv is populated regardless.
+orthographic:
+  wuggy_transform: pre_transform
+  vowels:
+    digraphs:
+      [
+        "ie",
+        "ei",
+        "eu",
+        "äu",
+        "au",
+        "aa",
+        "ee",
+        "oo",
+        "ah",
+        "eh",
+        "ih",
+        "oh",
+        "uh",
+      ]
+    accented: ["ä", "ö", "ü"]
+    single: ["a", "e", "i", "o", "u", "y"]

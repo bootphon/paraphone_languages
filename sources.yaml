@@ -27,13 +27,30 @@ insee:
   redistributable: true
   version: "insee"
 
-celex:
+celex_en:
   kind: local
-  env: CELEX_PATH
+  env: CELEX_EN_PATH
   redistributable: false
   version: "CELEX2 english"
   files:
     phonetic: epw/epw.cd # phonology wordforms -> phonetic dict
     orthographic: eow/eow.cd # orthography wordforms -> orthographic syllabification + POS join key
     syntax: esl/esl.cd # syntax lemmas -> word class (ClassNum)
-  note: "Licensed CELEX2 english dir. Provide --source celex=/path/to/CELEX2/english or $CELEX_PATH."
+  note: "Licensed CELEX2 english dir. Provide --source celex_en=/path/to/CELEX2/english or $CELEX_EN_PATH."
+
+celex_de:
+  kind: local
+  env: CELEX_DE_PATH
+  redistributable: false
+  version: "CELEX2 german"
+  files:
+    phonetic: gpw/gpw.cd # phonology wordforms -> phonetic dict + syllabification
+    orthographic: gow/gow.cd # orthography wordforms -> UTF-8 word (WordDia) + ortho syllabification
+    syntax: gsl/gsl.cd # syntax lemmas -> word class (ClassNum)
+  note: "Licensed CELEX2 german dir. Provide --source celex_de=/path/to/CELEX2/german or $CELEX_DE_PATH."
+
+wikipron_de:
+  kind: data
+  path: sources/wikipron_deu_latn_broad_filtered.tsv
+  redistributable: true # WikiPron = Wiktionary, CC-BY-SA
+  version: "wikipron deu_latn broad filtered"

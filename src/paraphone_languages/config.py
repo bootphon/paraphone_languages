@@ -27,7 +27,7 @@ class SourceSpec(pydantic.BaseModel):
 
 class DictSpec(pydantic.BaseModel):
     name: str
-    parser: t.Literal["cmu", "celex", "lexique", "insee"]
+    parser: t.Literal["cmu", "celex_en", "celex_de", "lexique", "insee"]
     source: str
     folding: str | None = None  # path under data/foldings, e.g. "en/cmu.csv"
 
