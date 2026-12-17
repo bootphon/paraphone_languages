@@ -13,6 +13,7 @@ from .langpack import (
     Provenance,
     SourceProvenance,
     SynthConfig,
+    TokenizerConfig,
     WuggyFormConfig,
     write_language_pack,
 )
@@ -167,7 +168,12 @@ def build_pack(
             wuggy=WuggyFormConfig(transform=recipe.wuggy_transform),
         ),
         orthographic=orthographic,
-        synth=SynthConfig(tts_alphabet=recipe.synth.tts_alphabet),
+        tokenizer=TokenizerConfig(non_letters=recipe.tokenizer.non_letters),
+        synth=SynthConfig(
+            tts_alphabet=recipe.synth.tts_alphabet,
+            language_code=recipe.synth.language_code,
+            voices=recipe.synth.voices,
+        ),
         provenance=Provenance(
             built_at=built_at,
             generator=generator,

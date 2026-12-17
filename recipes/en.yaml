@@ -18,8 +18,24 @@ wuggy_transform: onc_by_vowel # phonetic: split syllable phonemes at the vowel
 no_pos: false # CELEX esl.cd provides word class (ClassNum -> UPOS), joined by word
 pos_model: en_core_web_sm
 
+tokenizer:
+  non_letters: "[^a-zA-Z'-]+"
+
 synth:
-  tts_alphabet: ipa # canonical IPA -> Google TTS SSML
+  tts_alphabet: ipa
+  language_code: en-US
+  voices:
+    wavenet:
+      [en-US-Wavenet-A, en-US-Wavenet-B, en-US-Wavenet-C, en-US-Wavenet-F]
+    neural2:
+      [en-US-Neural2-A, en-US-Neural2-B, en-US-Neural2-C, en-US-Neural2-F]
+    chirp3:
+      [
+        en-US-Chirp3-HD-Aoede,
+        en-US-Chirp3-HD-Kore,
+        en-US-Chirp3-HD-Achird,
+        en-US-Chirp3-HD-Algenib,
+      ]
 
 orthographic:
   wuggy_transform: pre_transform # regex ONC split on grapheme nuclei

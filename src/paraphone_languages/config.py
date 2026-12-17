@@ -45,8 +45,18 @@ class OrthographicSpec(pydantic.BaseModel):
     wuggy_transform: str = "pre_transform"
 
 
+class TokenizerSpec(pydantic.BaseModel):
+    non_letters: str | None = (
+        None  # regex of chars to split raw text on; None → Unicode default
+    )
+
+
 class SynthSpec(pydantic.BaseModel):
     tts_alphabet: str = "ipa"  # canonical -> Google TTS SSML <phoneme alphabet=...>
+    language_code: str | None = None  # BCP-47 for Google TTS, e.g. "de-DE"
+    voices: dict[str, list[str]] = pydantic.Field(
+        default_factory=dict
+    )  # tts model (wavenet/neural2/chirp3) -> voice ids
 
 
 class Recipe(pydantic.BaseModel):
@@ -61,6 +71,7 @@ class Recipe(pydantic.BaseModel):
     phonemizer_folding: str | None = None  # path under data/foldings
     vowels: str  # key under data/vowels, e.g. "en" -> data/vowels/en.txt
     wuggy_transform: str = "onc_by_vowel"  # phonetic wuggy segmentation strategy
+    tokenizer: TokenizerSpec = pydantic.Field(default_factory=TokenizerSpec)
     synth: SynthSpec = pydantic.Field(default_factory=SynthSpec)
     orthographic: OrthographicSpec | None = None
 

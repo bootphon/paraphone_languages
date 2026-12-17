@@ -19,5 +19,22 @@ vowels: fr
 
 wuggy_transform: onc_by_vowel
 pos_model: fr_core_news_sm # UPOS from Lexique cgram in dict.csv; spaCy fills gaps
+
+tokenizer:
+  non_letters: "[!'(),./0123456789:;?\\[\\]_«°»]"
+
 synth:
   tts_alphabet: ipa
+  language_code: fr-FR
+  voices:
+    wavenet:
+      [fr-FR-Wavenet-A, fr-FR-Wavenet-B, fr-FR-Wavenet-C, fr-FR-Wavenet-D]
+    neural2:
+      [fr-FR-Neural2-A, fr-FR-Neural2-B, fr-FR-Neural2-C, fr-FR-Neural2-D]
+    chirp3:
+      [
+        fr-FR-Chirp3-HD-Aoede,
+        fr-FR-Chirp3-HD-Kore,
+        fr-FR-Chirp3-HD-Achird,
+        fr-FR-Chirp3-HD-Algenib,
+      ]

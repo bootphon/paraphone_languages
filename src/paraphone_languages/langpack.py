@@ -50,8 +50,14 @@ class OrthographicForm(pydantic.BaseModel):
     )
 
 
+class TokenizerConfig(pydantic.BaseModel):
+    non_letters: str | None = None
+
+
 class SynthConfig(pydantic.BaseModel):
     tts_alphabet: str = "ipa"  # canonical -> Google TTS SSML <phoneme alphabet=...>
+    language_code: str | None = None
+    voices: dict[str, list[str]] = pydantic.Field(default_factory=dict)
 
 
 class SourceProvenance(pydantic.BaseModel):
@@ -77,6 +83,7 @@ class LanguagePack(pydantic.BaseModel):
     pos_model: str | None = None
     pos_model_source: str = "spacy"
     phonetic: PhoneticForm
+    tokenizer: TokenizerConfig = pydantic.Field(default_factory=TokenizerConfig)
     synth: SynthConfig = pydantic.Field(default_factory=SynthConfig)
     provenance: Provenance
     orthographic: OrthographicForm | None = None
