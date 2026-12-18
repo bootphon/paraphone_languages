@@ -86,6 +86,7 @@ class LanguagePack(pydantic.BaseModel):
     phonetic: PhoneticForm
     tokenizer: TokenizerConfig = pydantic.Field(default_factory=TokenizerConfig)
     synth: SynthConfig = pydantic.Field(default_factory=SynthConfig)
+    extras: dict[str, list[str]] = pydantic.Field(default_factory=dict)
     provenance: Provenance
     orthographic: OrthographicForm | None = None
     checksums: dict[str, str] = pydantic.Field(default_factory=dict)

@@ -60,6 +60,17 @@ class SynthSpec(pydantic.BaseModel):
     )  # tts model (wavenet/neural2/chirp3) -> voice ids
 
 
+class ExtraSpec(pydantic.BaseModel):
+    """A bundle of files copied verbatim into the pack at `extras/<name>/`.
+
+    For runtime resources beyond dict.csv (e.g. a tokenizer dictionary). `source` is a declared
+    source; `files` are paths relative to that source's directory.
+    """
+
+    source: str
+    files: list[str]
+
+
 class Recipe(pydantic.BaseModel):
     lang: str
     canonical: str = "ipa"  # the internal phoneme alphabet all foldings target
@@ -74,6 +85,7 @@ class Recipe(pydantic.BaseModel):
     wuggy_transform: str = "onc_by_vowel"  # phonetic wuggy segmentation strategy
     tokenizer: TokenizerSpec = pydantic.Field(default_factory=TokenizerSpec)
     synth: SynthSpec = pydantic.Field(default_factory=SynthSpec)
+    extras: dict[str, ExtraSpec] = pydantic.Field(default_factory=dict)
     orthographic: OrthographicSpec | None = None
 
 

@@ -12,8 +12,37 @@ def _download(url: str, dest: Path) -> Path:
         return dest
     dest.parent.mkdir(parents=True, exist_ok=True)
     logger.info(f"downloading {url}")
-    urllib.request.urlretrieve(url, dest)  # noqa: S310  (trusted source URLs from sources.yaml)
+    urllib.request.urlretrieve(url, dest)
     return dest
+
+
+def source_dir(
+    name: str,
+    spec: SourceSpec,
+    data_dir: Path,
+    cache_dir: Path,
+    local_overrides: dict[str, Path],
+) -> Path:
+    """Base directory of a source, for resolving `extras` files.
+
+    Raises:
+        FileNotFoundError: a local source directory is missing.
+    """
+    match spec.kind:
+        case "local":
+            path = local_overrides.get(name)
+            if path is None and spec.env:
+                env_value = os.environ.get(spec.env)
+                path = Path(env_value) if env_value else None
+            if path is None or not path.is_dir():
+                raise FileNotFoundError(
+                    f"source {name!r} dir not found; pass --source {name}=<dir> or set ${spec.env}"
+                )
+            return path
+        case "data":
+            return data_dir  # files are given relative to data/, e.g. "sources/foo"
+        case "url":
+            return cache_dir / name
 
 
 def resolve_source(

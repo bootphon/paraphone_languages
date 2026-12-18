@@ -30,6 +30,11 @@ synth:
         ja-JP-Chirp3-HD-Puck,
       ]
 
+extras:
+  mecab:
+    source: unidic
+    files: [sys.dic, matrix.bin, char.bin, unk.dic, dicrc]
+
 # phonemizer_folding: deferred. Under Option N the corpus pronunciation comes from fugashi, so there
 # is no espeak step by default; an espeak `ja` -> kunrei folding can be added later if we want the
 # "run phonemizer on top" fallback.

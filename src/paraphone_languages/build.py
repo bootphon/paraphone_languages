@@ -2,7 +2,7 @@ from datetime import datetime
 from pathlib import Path
 
 from . import __version__
-from .acquire import resolve_source
+from .acquire import resolve_source, source_dir
 from .config import load_recipe, load_sources
 from .langpack import LanguagePack
 from .pack import build_pack
@@ -27,14 +27,26 @@ def build_language(
         for name in sorted(needed)
     }
 
+    extras_resolved = {
+        bundle: [
+            source_dir(
+                spec.source, sources[spec.source], data_dir, cache_dir, local_overrides
+            )
+            / rel
+            for rel in spec.files
+        ]
+        for bundle, spec in recipe.extras.items()
+    }
+
     out_dir = out_root / lang
     logger.info(f"building {lang} pack -> {out_dir}")
     pack = build_pack(
-        recipe,
-        sources,
-        resolved,
-        data_dir,
-        out_dir,
+        recipe=recipe,
+        sources=sources,
+        resolved=resolved,
+        data_dir=data_dir,
+        out_dir=out_dir,
+        extras_resolved=extras_resolved,
         generator=f"paraphone_languages=={__version__}",
         built_at=datetime.now().isoformat(timespec="seconds"),
     )

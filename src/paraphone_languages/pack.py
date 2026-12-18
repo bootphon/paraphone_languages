@@ -1,5 +1,6 @@
 import csv
 import hashlib
+import shutil
 from pathlib import Path
 
 from .config import Recipe, SourceSpec
@@ -126,6 +127,7 @@ def build_pack(
     recipe: Recipe,
     sources: dict[str, SourceSpec],
     resolved: dict[str, dict[str, Path]],
+    extras_resolved: dict[str, list[Path]],
     data_dir: Path,
     out_dir: Path,
     generator: str,
@@ -139,6 +141,19 @@ def build_pack(
     merged, source_provenance = _merge_sources(recipe, sources, resolved, data_dir)
     write_dict(dict_path, merged)
     logger.info(f"merged dict: {len(merged)} words")
+
+    extras_manifest: dict[str, list[str]] = {}
+    for bundle, paths in extras_resolved.items():
+        dest = out_dir / "extras" / bundle
+        dest.mkdir(parents=True, exist_ok=True)
+        names: list[str] = []
+        for src in paths:
+            if not src.is_file():
+                raise FileNotFoundError(f"extras {bundle!r}: missing {src}")
+            shutil.copyfile(src, dest / src.name)
+            names.append(src.name)
+        extras_manifest[bundle] = sorted(names)
+        logger.info(f"extras/{bundle}: copied {len(names)} files")
 
     phonemizer_folding = (
         _load_folding_map(data_dir / "foldings" / recipe.phonemizer_folding)
@@ -177,6 +192,7 @@ def build_pack(
             language_code=recipe.synth.language_code,
             voices=recipe.synth.voices,
         ),
+        extras=extras_manifest,
         provenance=Provenance(
             built_at=built_at,
             generator=generator,
