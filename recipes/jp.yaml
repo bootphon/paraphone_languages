@@ -1,0 +1,34 @@
+lang: jp
+canonical: kunrei # onset/nucleus/coda phonemes from UniDic pron; not IPA
+
+dictionaries:
+  - name: unidic # reference lexicon (wuggy pool + lexicality + POS); parser emits canonical phonemes
+    parser: unidic
+    source: unidic
+    # no folding: the parser already emits canonical kunrei phonemes
+
+vowels: jp
+wuggy_transform: onc_by_mora # mora-aware (N/Q are morae, not vowels) — paraphone impl is a follow-up
+
+no_pos: false # pos comes from the dict (UniDic pos1 -> UPOS)
+pos_model: null # no spaCy model; POS is in dict.csv
+
+tokenizer:
+  engine: mecab # Japanese needs morphological segmentation (fugashi); paraphone impl is a follow-up
+
+synth:
+  tts_alphabet: yomigana # kana + pitch accent for Google TTS; paraphone formatter is a follow-up
+  language_code: ja-JP
+  voices:
+    chirp3:
+      [
+        ja-JP-Chirp3-HD-Charon,
+        ja-JP-Chirp3-HD-Aoede,
+        ja-JP-Chirp3-HD-Kore,
+        ja-JP-Chirp3-HD-Puck,
+      ]
+
+# phonemizer_folding: deferred. Under Option N the corpus pronunciation comes from fugashi, so there
+# is no espeak step by default; an espeak `ja` -> kunrei folding can be added later if we want the
+# "run phonemizer on top" fallback.
+# orthographic: deferred (kanji/kana graphemes are their own question).

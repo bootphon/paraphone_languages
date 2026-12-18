@@ -51,6 +51,7 @@ class OrthographicForm(pydantic.BaseModel):
 
 
 class TokenizerConfig(pydantic.BaseModel):
+    engine: str = "regex"
     non_letters: str | None = None
 
 

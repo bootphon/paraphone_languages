@@ -168,7 +168,10 @@ def build_pack(
             wuggy=WuggyFormConfig(transform=recipe.wuggy_transform),
         ),
         orthographic=orthographic,
-        tokenizer=TokenizerConfig(non_letters=recipe.tokenizer.non_letters),
+        tokenizer=TokenizerConfig(
+            engine=recipe.tokenizer.engine,
+            non_letters=recipe.tokenizer.non_letters,
+        ),
         synth=SynthConfig(
             tts_alphabet=recipe.synth.tts_alphabet,
             language_code=recipe.synth.language_code,

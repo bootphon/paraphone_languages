@@ -27,7 +27,7 @@ class SourceSpec(pydantic.BaseModel):
 
 class DictSpec(pydantic.BaseModel):
     name: str
-    parser: t.Literal["cmu", "celex_en", "celex_de", "lexique", "insee"]
+    parser: t.Literal["cmu", "celex_en", "celex_de", "lexique", "insee", "unidic"]
     source: str
     folding: str | None = None  # path under data/foldings, e.g. "en/cmu.csv"
 
@@ -46,6 +46,7 @@ class OrthographicSpec(pydantic.BaseModel):
 
 
 class TokenizerSpec(pydantic.BaseModel):
+    engine: str = "regex"  # "regex" (default) | "mecab" (Japanese, fugashi)
     non_letters: str | None = (
         None  # regex of chars to split raw text on; None → Unicode default
     )

@@ -54,3 +54,12 @@ wikipron_de:
   path: sources/wikipron_deu_latn_broad_filtered.tsv
   redistributable: true # WikiPron = Wiktionary, CC-BY-SA
   version: "wikipron deu_latn broad filtered"
+
+unidic:
+  kind: local
+  env: UNIDIC_PATH
+  redistributable: false # licensed redistribution out of scope; user supplies the folder
+  version: "unidic-spoken-csj-202302_full"
+  files:
+    lexicon: lex.csv # the plain-text UniDic lexicon (MeCab CSV, 33 columns)
+  note: "UniDic CSJ-spoken full dir. Provide --source unidic=/path/to/unidic-spoken-csj-202302_full or $UNIDIC_PATH."
