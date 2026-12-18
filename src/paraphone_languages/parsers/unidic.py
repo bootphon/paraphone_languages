@@ -108,34 +108,37 @@ def _syllabify(pron: str) -> list[list[str]]:
 
 
 def parse(sources: dict[str, Path]) -> t.Iterator[DictEntry]:
-    """UniDic lex.csv -> one entry per lemma (word=lemma, phonemes from pronBase via kana rules)."""
-    seen: set[str] = set()
+    """UniDic lex.csv -> one entry per reading (word = pronBase katakana; phones from kana rules).
+
+    Item identity is the reading (Option A): homophones (橋/端/箸 -> ハシ) collapse to one entry;
+    heteronyms (端 -> ハシ vs タン) stay distinct. POS is the first-seen lemma's for that reading.
+    """
+    seen: set[str] = set()  # keyed by the reading (pronBase)
     emitted = 0
     dropped = 0
     with sources["lexicon"].open(encoding="utf-8", newline="") as handle:
         for row in csv.reader(handle):
             if len(row) < 33:
                 continue
-            lemma_id = row[32]
-            if lemma_id in seen:
-                continue
-            seen.add(lemma_id)
-            pos1, lemma, pron_base = row[4], row[11], row[15]
+            pron_base = row[15]
             if not pron_base or pron_base == "*":
                 continue
+            if pron_base in seen:
+                continue
+            seen.add(pron_base)
             try:
                 syllables = _syllabify(pron_base)
             except ValueError as err:
-                logger.debug(f"unidic: skipping {lemma!r}: {err}")
+                logger.debug(f"unidic: skipping {pron_base!r}: {err}")
                 dropped += 1
                 continue
             emitted += 1
             yield DictEntry(
-                word=lemma,
+                word=pron_base,
                 phonemes=[pho for syl in syllables for pho in syl],
                 syllabic=syllables,
-                pos=_POS1_TO_UPOS.get(pos1),
+                pos=_POS1_TO_UPOS.get(row[4]),
             )
     logger.info(
-        f"unidic: {emitted} lemmas, {dropped} dropped (loanword/unsupported kana)"
+        f"unidic: {emitted} readings, {dropped} dropped (loanword/unsupported kana)"
     )

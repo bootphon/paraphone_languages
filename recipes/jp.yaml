@@ -8,16 +8,18 @@ dictionaries:
     # no folding: the parser already emits canonical kunrei phonemes
 
 vowels: jp
-wuggy_transform: onc_by_mora # mora-aware (N/Q are morae, not vowels) — paraphone impl is a follow-up
+wuggy_transform:
+  onc_by_vowel # v1: nuclei = jp vowels; N/Q fall out as coda consonants.
+  # a mora-aware `onc_by_mora` variant is a later refinement.
 
 no_pos: false # pos comes from the dict (UniDic pos1 -> UPOS)
 pos_model: null # no spaCy model; POS is in dict.csv
 
 tokenizer:
-  engine: mecab # Japanese needs morphological segmentation (fugashi); paraphone impl is a follow-up
+  engine: mecab # Japanese needs morphological segmentation (fugashi)
 
 synth:
-  tts_alphabet: yomigana # kana + pitch accent for Google TTS; paraphone formatter is a follow-up
+  tts_alphabet: yomigana # kana + pitch accent for Google TTS
   language_code: ja-JP
   voices:
     chirp3:
