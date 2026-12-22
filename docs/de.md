@@ -6,17 +6,28 @@ not as a general-purpose lexicon. This is the largest pack, because CELEX German
 
 Build: `paraphone-languages build de --source celex_de=/path/to/CELEX2/german`
 
-## Sources
+## Source
 
 | source | role | where it comes from | licence |
 |--------|------|---------------------|---------|
-| CELEX2 German | primary; phonology, syllabification, POS, orthographic syllabification | licensed; you supply the local `CELEX2/german` directory (`gpw/`, `gow/`, `gsl/`) | licensed (LDC) — never redistributed |
-| WikiPron (German) | fills gaps — post-1996-reform spellings, newer loanwords | committed (`data/sources/wikipron_deu_latn_broad_filtered.tsv`); scraped from Wiktionary by the [CUNY-CL wikipron](https://github.com/CUNY-CL/wikipron) project | CC-BY-SA (Wiktionary) |
+| CELEX2 German | only source: phonology, syllabification, POS, orthographic syllabification | licensed; you supply the local `CELEX2/german` directory (`gpw/`, `gow/`, `gsl/`) | licensed (LDC) — never redistributed |
 
 CELEX is licensed, so it is not in the repo; pass it with `--source celex_de=…` or set
-`$CELEX_DE_PATH`. WikiPron is committed.
+`$CELEX_DE_PATH`.
 
-Recipe order is priority: CELEX wins, WikiPron only fills words CELEX lacks (about 26,000 of them).
+Single source, so pronunciation, syllabification and POS always come from the same CELEX row.
+Rows are sorted by their Mannheim frequency, so a spelling with several readings keeps its most
+frequent one (`kosten` → `k ɔ s t ə n`, "to cost", not "to taste").
+
+**Post-1996 spellings.** CELEX spells pre-reform (`daß`, `muß`, `Schluß`). For each word whose `ß`
+follows a short vowel, the parser also adds the reformed spelling with the same phonology, POS and
+syllabification (`dass`, `muss`, `schluss`; about 2,800 words). Long vowels and diphthongs keep
+`ß` (`Fuß`, `Straße`, `heißen`). The vowel is read from the phonology, not guessed from the
+spelling; checked against WikiPron's modern spellings: none of the generated forms is one WikiPron
+spells with `ß`.
+
+WikiPron (`data/sources/wikipron_deu_latn_broad_filtered.tsv`) is still in the repo but no longer
+merged: its entries had no syllabification or POS.
 
 ## How CELEX German is read
 
@@ -33,21 +44,21 @@ CELEX German splits across three files, which the `celex_de` parser joins:
 
 ## What's in `dict.csv`
 
-About 337,000 words. Columns (tab-separated): `word`, `phonetic`, `syllabic`, `ortho_syllabic`,
+About 314,000 words. Columns (tab-separated): `word`, `phonetic`, `syllabic`, `ortho_syllabic`,
 `pos`.
 
-- **`phonetic`** — space-separated IPA, folded from CELEX DISC (`data/foldings/de/celex.csv`) or
-  from WikiPron (`de/wikipron.csv`). Example: *über* → `yː b ə ʁ`.
-- **`syllabic`** — syllables joined by `-`. From CELEX.
-- **`pos`** — one Universal POS tag from CELEX `gsl.cd` word class. paraphone fills gaps with a
-  spaCy model (`de_core_news_sm`).
+- **`phonetic`** — space-separated IPA, folded from CELEX DISC (`data/foldings/de/celex.csv`).
+  Example: *über* → `yː b ə ʁ`.
+- **`syllabic`** — syllables joined by `-`. From CELEX; every entry has one (`strict_syllables`
+  drops the 6 forms of *royal*, whose CELEX syllable `j` has no vowel).
+- **`pos`** — one Universal POS tag from CELEX `gsl.cd` word class, for the row's own lemma.
 - **`ortho_syllabic`** — hyphen-syllabified spelling, from CELEX `gow.cd` (*über* → `ü-ber`).
 
 Vowel inventory (syllable nuclei): `data/vowels/de.txt`.
 
 ## Phonology decisions worth knowing
 
-These are choices made in the foldings so the two sources agree and so wuggy has clean nuclei:
+These are choices made in the foldings so wuggy has clean nuclei (the WikiPron points describe `de/wikipron.csv`, kept for the old two-source recipe):
 
 - **r** is `ʁ` everywhere, including coda/vocalised r — WikiPron's `ɐ̯` (as in *Uhr*) is folded to
   `ʁ` to match CELEX.
@@ -59,9 +70,6 @@ These are choices made in the foldings so the two sources agree and so wuggy has
 - **Glottal stop** (`ʔ`) is dropped (CELEX doesn't mark it).
 - WikiPron's Swiss/Austrian/dialectal allophones (`ç`/`x` variants, aspirated stops, etc.) are
   folded to the nearest Standard German phoneme.
-
-One source divergence to be aware of: for `-er` endings CELEX keeps the underlying `ə ʁ`, while
-WikiPron vocalises to `ɐ`. CELEX is primary, so most entries use the `ə ʁ` form.
 
 ## Known limitations
 

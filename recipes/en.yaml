@@ -2,6 +2,9 @@ lang: en
 canonical: ipa # all foldings target IPA; the pack's internal phoneme set
 
 dictionaries:
+  # General American phonemes from CMU. CELEX decides which words exist and gives their
+  # syllabification, POS and spelling; its syllable boundaries are projected onto CMU's phonemes.
+  # Words only CELEX has are dropped: its pronunciations are British (`card` has no r).
   - name: cmu_en
     parser: cmu
     source: cmu_en
@@ -10,9 +13,11 @@ dictionaries:
     parser: celex_en
     source: celex_en
     folding: en/celex.csv
+syllables_from: celex_en
 
 phonemizer_folding: en/phonemizer.csv # espeak/phonemizer output -> IPA
 vowels: en
+strict_syllables: true # drop entries whose syllables don't each have one vowel
 
 wuggy_transform: onc_by_vowel # phonetic: split syllable phonemes at the vowel
 no_pos: false # CELEX esl.cd provides word class (ClassNum -> UPOS), joined by word

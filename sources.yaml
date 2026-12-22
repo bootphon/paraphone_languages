@@ -19,6 +19,13 @@ lexique:
   redistributable: true
   version: "383"
 
+lexique4:
+  kind: local # the download is a zip (lexique.org/databases/Lexique/Lexique415.zip); supply the .txt
+  env: LEXIQUE4_PATH
+  redistributable: true # CC BY-SA 4.0
+  version: "4.15"
+  note: "Lexique 4.15 table. Provide --source lexique4=/path/to/Lexique4.15.txt or $LEXIQUE4_PATH."
+
 insee:
   kind: data
   files:

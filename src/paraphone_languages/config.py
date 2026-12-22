@@ -27,7 +27,9 @@ class SourceSpec(pydantic.BaseModel):
 
 class DictSpec(pydantic.BaseModel):
     name: str
-    parser: t.Literal["cmu", "celex_en", "celex_de", "lexique", "insee", "unidic"]
+    parser: t.Literal[
+        "cmu", "celex_en", "celex_de", "lexique", "lexique4", "insee", "unidic"
+    ]
     source: str
     folding: str | None = None  # path under data/foldings, e.g. "en/cmu.csv"
 
@@ -84,8 +86,15 @@ class Recipe(pydantic.BaseModel):
     )
     pos_model_source: t.Literal["spacy", "huggingface"] = "spacy"
     dictionaries: list[DictSpec]
+    # Name of the dictionary that decides which words exist and gives their syllabification, POS and
+    # spelling; the other dictionaries only give the phonemes, onto which its syllable boundaries are
+    # projected. Words without phonemes elsewhere, or that can't be aligned, are dropped.
+    syllables_from: str | None = None
     phonemizer_folding: str | None = None  # path under data/foldings
     vowels: str  # key under data/vowels, e.g. "en" -> data/vowels/en.txt
+    # Drop entries without a syllabification, with a syllable that doesn't have exactly one vowel,
+    # or whose syllables don't spell the phonetic form. Off: the same checks only log a summary.
+    strict_syllables: bool = False
     wuggy_transform: str = "onc_by_vowel"  # phonetic wuggy segmentation strategy
     tokenizer: TokenizerSpec = pydantic.Field(default_factory=TokenizerSpec)
     synth: SynthSpec = pydantic.Field(default_factory=SynthSpec)

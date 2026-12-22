@@ -2,20 +2,17 @@ lang: fr
 canonical: ipa
 
 dictionaries:
-  - name: lexique # primary: curated lexicon, carries syllabification
-    parser: lexique
-    source: lexique
+  # Single source: phonetic form, syllabification and POS all come from the same Lexique row
+  # (the word's most frequent reading). cmu_fr and INSEE are no longer merged: their entries had
+  # no syllabification (cmu_fr) or no pronunciation (INSEE).
+  - name: lexique4
+    parser: lexique4
+    source: lexique4
     folding: fr/lexique.csv
-  - name: cmu_fr # fills gaps (no syllabification)
-    parser: cmu
-    source: cmu_fr
-    folding: fr/cmu.csv
-  - name: insee # word-only names; excluded from the phonetic dict for now (see note)
-    parser: insee
-    source: insee
 
 phonemizer_folding: fr/phonemizer.csv
 vowels: fr
+strict_syllables: true # drop entries whose syllables don't each have one vowel
 
 wuggy_transform: onc_by_vowel
 pos_model: fr_core_news_sm # UPOS from Lexique cgram in dict.csv; spaCy fills gaps
