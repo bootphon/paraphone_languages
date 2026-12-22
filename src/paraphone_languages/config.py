@@ -86,6 +86,9 @@ class Recipe(pydantic.BaseModel):
     dictionaries: list[DictSpec]
     phonemizer_folding: str | None = None  # path under data/foldings
     vowels: str  # key under data/vowels, e.g. "en" -> data/vowels/en.txt
+    # Drop entries without a syllabification, with a syllable that doesn't have exactly one vowel,
+    # or whose syllables don't spell the phonetic form. Off: the same checks only log a summary.
+    strict_syllables: bool = False
     wuggy_transform: str = "onc_by_vowel"  # phonetic wuggy segmentation strategy
     tokenizer: TokenizerSpec = pydantic.Field(default_factory=TokenizerSpec)
     synth: SynthSpec = pydantic.Field(default_factory=SynthSpec)

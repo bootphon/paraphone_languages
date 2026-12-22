@@ -19,7 +19,7 @@ from .langpack import (
     write_language_pack,
 )
 from .parsers import PARSERS
-from .phon import DictEntry, Phoneme
+from .phon import DictEntry, Phoneme, fmt_syllabic
 from .utils import logger
 
 
@@ -107,6 +107,45 @@ def _merge_sources(
     return final, provenance
 
 
+def _syllable_problem(entry: DictEntry, vowels: set[Phoneme]) -> str | None:
+    """Why `entry`'s syllabification is unusable, or None if it is fine."""
+    if not entry.syllabic:
+        return "no syllabification"
+    if [pho for syl in entry.syllabic for pho in syl] != entry.phonemes:
+        return "syllables don't spell the phonetic form"
+    if any(sum(pho in vowels for pho in syl) != 1 for syl in entry.syllabic):
+        return "syllable without exactly one vowel"
+    return None
+
+
+def _check_syllables(
+    entries: list[DictEntry], vowels: set[Phoneme], strict: bool
+) -> list[DictEntry]:
+    """Count entries with an unusable syllabification; drop them if `strict`.
+
+    Logs one line per reason with a few examples, so a folding or parser bug shows up at build
+    time instead of in paraphone (e.g. a vowel lost by a folding rule leaves a vowelless syllable).
+    """
+    kept: list[DictEntry] = []
+    problems: dict[str, list[str]] = {}
+    for entry in entries:
+        problem = _syllable_problem(entry, vowels)
+        if problem is None:
+            kept.append(entry)
+            continue
+        problems.setdefault(problem, []).append(
+            f"{entry.word} [{fmt_syllabic(entry.syllabic or [])}]"
+        )
+        if not strict:
+            kept.append(entry)
+    action = "dropped" if strict else "kept (strict_syllables is off)"
+    for problem, words in sorted(problems.items(), key=lambda kv: -len(kv[1])):
+        logger.warning(
+            f"{len(words)} entries {action}: {problem}, e.g. {', '.join(words[:5])}"
+        )
+    return kept
+
+
 def _onset_list(onsets: set[tuple[Phoneme, ...]]) -> list[str]:
     """Flatten onset clusters to sorted space-joined strings for inlining."""
     return sorted(" ".join(onset) for onset in onsets)
@@ -139,6 +178,7 @@ def build_pack(
     dict_path = out_dir / "dict.csv"
 
     merged, source_provenance = _merge_sources(recipe, sources, resolved, data_dir)
+    merged = _check_syllables(merged, set(vowels), recipe.strict_syllables)
     write_dict(dict_path, merged)
     logger.info(f"merged dict: {len(merged)} words")
 
