@@ -2,17 +2,17 @@ lang: de
 canonical: ipa
 
 dictionaries:
-  - name: celex_de # primary: curated, carries syllabification + orthography + POS
+  # Single source: phonology, syllabification, orthography and POS all from CELEX. WikiPron is no
+  # longer merged (its entries had no syllabification or POS); the post-1996 spellings it supplied
+  # (`dass`, `muss`) are now derived from CELEX by the parser (ß -> ss after a short vowel).
+  - name: celex_de
     parser: celex_de
     source: celex_de
     folding: de/celex.csv
-  - name: wikipron_de # fills gaps (CMU's role for English); post-reform spellings
-    parser: cmu # WikiPron is `word<TAB>space-separated IPA` — same shape as CMU
-    source: wikipron_de
-    folding: de/wikipron.csv
 
 phonemizer_folding: de/phonemizer.csv
 vowels: de
+strict_syllables: true # drop entries whose syllables don't each have one vowel
 
 wuggy_transform: onc_by_vowel
 pos_model: de_core_news_sm # UPOS from CELEX gsl ClassNum in dict.csv; spaCy fills gaps
