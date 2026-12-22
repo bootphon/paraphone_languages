@@ -15,6 +15,7 @@ _PHONEMES = {
     "A~:",
     "D",
     "E",
+    "E@",  # eə (`care` [kE@r*]); without it the parser split it into E + @, two vowels
     "I",
     "I@",
     "N",
@@ -68,8 +69,13 @@ _PHONEME_SIZES = sorted({len(pho) for pho in _PHONEMES}, reverse=True)
 _PHON_GROUP_RE = re.compile(r"\[(.+?)\]")
 
 
-def _phonetic(path: Path) -> t.Iterator[tuple[str, list[str], list[list[str]]]]:
-    """(word, phonemes, syllables) from epw.cd (col 1 word, col 8 bracketed phon form)."""
+def _phonetic(
+    path: Path,
+) -> t.Iterator[tuple[str, int, str, list[str], list[list[str]]]]:
+    """(word, Cob frequency, lemma IdNum, phonemes, syllables) from epw.cd.
+
+    Columns: 1 word, 2 Cob, 3 IdNumLemma, 8 bracketed phonemic form (first pronunciation).
+    """
     text = path.read_text(encoding="utf-8", errors="replace")
     for raw_line in text.splitlines():
         row = raw_line.strip().split("\\")
@@ -81,7 +87,8 @@ def _phonetic(path: Path) -> t.Iterator[tuple[str, list[str], list[list[str]]]]:
         except ValueError as err:
             logger.warning(f"skipping {row[1]!r}: {err}")
             continue
-        yield row[1], [pho for syl in syllables for pho in syl], syllables
+        cob = int(row[2]) if row[2].isdigit() else 0
+        yield row[1], cob, row[3], [pho for syl in syllables for pho in syl], syllables
 
 
 def _ortho_map(path: Path) -> dict[str, str]:
@@ -95,42 +102,34 @@ def _ortho_map(path: Path) -> dict[str, str]:
     return ortho
 
 
-def _pos_map(syntax_path: Path, ortho_path: Path) -> dict[str, str]:
-    """word -> UPOS: esl.cd (IdNum -> ClassNum) joined to eow.cd (word -> IdNumLemma, max Cob)."""
+def _lemma_classes(syntax_path: Path) -> dict[str, str]:
+    """Lemma IdNum -> ClassNum from esl.cd."""
     lemma_class: dict[str, str] = {}
     for line in syntax_path.read_text(encoding="utf-8", errors="replace").splitlines():
         row = line.split("\\")
         if len(row) > 3:
             lemma_class[row[0]] = row[3]
-    best: dict[str, tuple[int, str]] = {}
-    for line in ortho_path.read_text(encoding="utf-8", errors="replace").splitlines():
-        row = line.split("\\")
-        if len(row) <= 3:
-            continue
-        word, cob, lemma = row[1].lower(), row[2], row[3]
-        classnum = lemma_class.get(lemma)
-        if classnum is None:
-            continue
-        cob_value = int(cob) if cob.isdigit() else 0
-        if word not in best or cob_value > best[word][0]:
-            best[word] = (cob_value, classnum)
-    return {
-        word: CLASSNUM_TO_UPOS[classnum]
-        for word, (_, classnum) in best.items()
-        if classnum in CLASSNUM_TO_UPOS
-    }
+    return lemma_class
 
 
 def parse(sources: dict[str, Path]) -> t.Iterator[DictEntry]:
-    """CELEX English -> rich entries (phonetic from epw; ortho + POS joined by word from eow/esl)."""
+    """CELEX English -> rich entries (phonetic from epw; ortho + POS joined by word from eow/esl).
+
+    Rows are sorted by their COBUILD frequency, so a spelling with several wordforms (`lead` the
+    verb and the metal) keeps its most frequent one (the first entry of a word wins). The POS is
+    that row's lemma class, so pronunciation and POS come from the same wordform.
+    """
     ortho = _ortho_map(sources["orthographic"])
-    pos = _pos_map(sources["syntax"], sources["orthographic"])
-    for word, phonemes, syllables in _phonetic(sources["phonetic"]):
+    lemma_class = _lemma_classes(sources["syntax"])
+    rows = sorted(
+        _phonetic(sources["phonetic"]), key=lambda row: row[1], reverse=True
+    )  # stable: equal frequencies keep the file order
+    for word, _, lemma, phonemes, syllables in rows:
         key = word.lower()
         yield DictEntry(
             word=word,
             phonemes=phonemes,
             syllabic=syllables,
             ortho_syllabic=ortho.get(key),
-            pos=pos.get(key),
+            pos=CLASSNUM_TO_UPOS.get(lemma_class.get(lemma, "")),
         )
