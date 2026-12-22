@@ -63,6 +63,9 @@ paraphone-languages build fr
 
 # Deutsche (CELEX is licensed — supply it locally):
 paraphone-languages build de --source celex_de=/path/to/CELEX2/german
+
+# Deutsche (CELEX is licensed — supply it locally):
+paraphone-languages build jp --source unidic=/path/to/unidic
 ```
 
 Options: `--source NAME=PATH` (repeatable; for `local` sources), `--out DIR` (default

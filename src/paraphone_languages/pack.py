@@ -191,6 +191,8 @@ def build_pack(
             tts_alphabet=recipe.synth.tts_alphabet,
             language_code=recipe.synth.language_code,
             voices=recipe.synth.voices,
+            folding=recipe.synth.folding,
+            supported=recipe.synth.supported,
         ),
         extras=extras_manifest,
         provenance=Provenance(

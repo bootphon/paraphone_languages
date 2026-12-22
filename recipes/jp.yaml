@@ -22,6 +22,10 @@ synth:
   tts_alphabet: yomigana # kana + pitch accent for Google TTS
   language_code: ja-JP
   voices:
+    wavenet:
+      [ja-JP-Wavenet-A, ja-JP-Wavenet-B, ja-JP-Wavenet-C, ja-JP-Wavenet-D]
+    neural2:
+      [ja-JP-Neural2-A, ja-JP-Neural2-B, ja-JP-Neural2-C, ja-JP-Neural2-D]
     chirp3:
       [
         ja-JP-Chirp3-HD-Charon,

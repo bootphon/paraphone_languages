@@ -36,6 +36,56 @@ synth:
         en-US-Chirp3-HD-Achird,
         en-US-Chirp3-HD-Algenib,
       ]
+  folding:
+    "tʃ": "ʧ"
+    "dʒ": "ʤ"
+    "ɑ": "ɑː" # en-US "cot" = ɑː
+    "ɔ": "ɔː"
+    "ɜː": "ɚ" # en-US has no ɜː; uses rhotic ɚ
+    "x": "k" # en-US has no x (rare loanword)
+  supported:
+    [
+      p,
+      b,
+      t,
+      d,
+      k,
+      ɡ,
+      m,
+      n,
+      ŋ,
+      f,
+      v,
+      s,
+      z,
+      θ,
+      ð,
+      ʃ,
+      ʒ,
+      h,
+      l,
+      ɹ,
+      ʧ,
+      ʤ,
+      j,
+      w,
+      æ,
+      ɑː,
+      ə,
+      ɚ,
+      ɛ,
+      ɪ,
+      iː,
+      ɔː,
+      ʊ,
+      uː,
+      ʌ,
+      aɪ,
+      aʊ,
+      eɪ,
+      ɔɪ,
+      oʊ,
+    ]
 
 orthographic:
   wuggy_transform: pre_transform # regex ONC split on grapheme nuclei

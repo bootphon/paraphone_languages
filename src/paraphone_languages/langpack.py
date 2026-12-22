@@ -56,9 +56,11 @@ class TokenizerConfig(pydantic.BaseModel):
 
 
 class SynthConfig(pydantic.BaseModel):
-    tts_alphabet: str = "ipa"  # canonical -> Google TTS SSML <phoneme alphabet=...>
+    tts_alphabet: str = "ipa"
     language_code: str | None = None
     voices: dict[str, list[str]] = pydantic.Field(default_factory=dict)
+    folding: dict[str, str] = pydantic.Field(default_factory=dict)
+    supported: list[str] = pydantic.Field(default_factory=list)
 
 
 class SourceProvenance(pydantic.BaseModel):

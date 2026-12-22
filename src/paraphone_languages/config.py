@@ -53,11 +53,15 @@ class TokenizerSpec(pydantic.BaseModel):
 
 
 class SynthSpec(pydantic.BaseModel):
-    tts_alphabet: str = "ipa"  # canonical -> Google TTS SSML <phoneme alphabet=...>
-    language_code: str | None = None  # BCP-47 for Google TTS, e.g. "de-DE"
-    voices: dict[str, list[str]] = pydantic.Field(
+    tts_alphabet: str = "ipa"
+    language_code: str | None = None
+    voices: dict[str, list[str]] = pydantic.Field(default_factory=dict)
+    folding: dict[str, str] = pydantic.Field(
         default_factory=dict
-    )  # tts model (wavenet/neural2/chirp3) -> voice ids
+    )  # canonical IPA token -> the TTS's accepted token (applied at synth, before the SSML)
+    supported: list[str] = pydantic.Field(
+        default_factory=list
+    )  # the TTS's documented phoneme set for this language (compatibility check)
 
 
 class ExtraSpec(pydantic.BaseModel):
