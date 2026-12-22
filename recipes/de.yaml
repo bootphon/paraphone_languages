@@ -37,7 +37,7 @@ synth:
     "ts": "ʦ" # ligature affricates
     "tʃ": "ʧ"
     "dʒ": "ʤ"
-    "i": "ɪ" # Google de has no short /i/
+    "i": "iː" # Google de has no short tense /i/
     "ø": "ɵ"
     "eː": "e" # Google de keeps length only on aː, iː
     "oː": "o"
@@ -50,13 +50,13 @@ synth:
     "eɪ": "e" # rare loan diphthong (approx)
     "æ": "ɛ"
     "ʌ": "a"
-    "ɛ̃": "ɛ" # Google de has no nasal vowels -> nearest oral
-    "ɔ̃": "ɔ"
-    "ɑ̃ː": "a"
-    "æ̃": "ɛ"
-    "æ̃ː": "ɛ"
-    "ɔ̃ː": "ɔ"
-    "œ̃ː": "œ"
+    "ɛ̃": "ɛ ŋ" # Google de has no nasal vowels -> vowel + ŋ
+    "ɔ̃": "ɔ ŋ"
+    "ɑ̃ː": "a ŋ"
+    "æ̃": "ɛ ŋ"
+    "æ̃ː": "ɛ ŋ"
+    "ɔ̃ː": "ɔ ŋ"
+    "œ̃ː": "œ ŋ"
   supported:
     [
       p,
