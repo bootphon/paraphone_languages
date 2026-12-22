@@ -20,6 +20,7 @@ from .langpack import (
 )
 from .parsers import PARSERS
 from .phon import DictEntry, Phoneme, fmt_syllabic
+from .project import project_syllables, syllable_onsets
 from .utils import logger
 
 
@@ -68,17 +69,65 @@ def _combine(primary: DictEntry, secondary: DictEntry) -> DictEntry:
     )
 
 
+def _project_reference(
+    pronunciations: dict[str, list[list[Phoneme]]],
+    reference: dict[str, DictEntry],
+    vowels: set[Phoneme],
+) -> dict[str, DictEntry]:
+    """The words of both: phonemes from `pronunciations`, everything else from `reference`.
+
+    A word keeps its first pronunciation that the reference's syllables can be projected onto.
+    """
+    onsets = syllable_onsets(reference.values(), vowels)
+    projected: dict[str, DictEntry] = {}
+    n_secondary = 0
+    unaligned: list[str] = []
+    for word, entry in reference.items():
+        if word not in pronunciations or entry.syllabic is None:
+            continue
+        for rank, phonemes in enumerate(pronunciations[word]):
+            syllabic = project_syllables(phonemes, entry.syllabic, vowels, onsets)
+            if syllabic is not None:
+                projected[word] = entry._replace(phonemes=phonemes, syllabic=syllabic)
+                n_secondary += rank > 0
+                break
+        else:
+            unaligned.append(
+                f"{word} [{' '.join(pronunciations[word][0])} / {fmt_syllabic(entry.syllabic)}]"
+            )
+    shared = len(projected) + len(unaligned)
+    logger.info(
+        f"syllables projected onto {len(projected)} words ({n_secondary} with a secondary "
+        f"pronunciation); dropped {len(reference) - shared} without phonemes in the other "
+        f"dictionaries and {len(pronunciations) - shared} missing from the syllabified one"
+    )
+    if unaligned:
+        logger.warning(
+            f"{len(unaligned)} entries dropped: vowels don't match the syllables, e.g. {', '.join(unaligned[:5])}"
+        )
+    return projected
+
+
 def _merge_sources(
     recipe: Recipe,
     sources: dict[str, SourceSpec],
     resolved: dict[str, dict[str, Path]],
     data_dir: Path,
+    vowels: set[Phoneme],
 ) -> tuple[list[DictEntry], dict[str, SourceProvenance]]:
     """Parse + fold every source and merge into one entry per word (first source wins per field).
 
-    Entries that never acquire a phonetic form (e.g. INSEE names) are dropped.
+    Entries that never acquire a phonetic form (e.g. INSEE names) are dropped. With
+    `recipe.syllables_from`, that dictionary is kept apart and projected onto the others' phonemes.
     """
+    names = [spec.name for spec in recipe.dictionaries]
+    if recipe.syllables_from is not None and recipe.syllables_from not in names:
+        raise ValueError(
+            f"syllables_from: no dictionary {recipe.syllables_from!r} in {names}"
+        )
     merged: dict[str, DictEntry] = {}
+    reference: dict[str, DictEntry] = {}
+    pronunciations: dict[str, list[list[Phoneme]]] = {}
     provenance: dict[str, SourceProvenance] = {}
     for spec in recipe.dictionaries:
         entries = list(PARSERS[spec.parser](resolved[spec.source]))
@@ -86,14 +135,17 @@ def _merge_sources(
             entries = _fold_entries(
                 entries, Folding.from_csv(data_dir / "foldings" / spec.folding)
             )
+        target = reference if spec.name == recipe.syllables_from else merged
         added = 0
         for entry in entries:
             key = entry.word.lower()
             entry = entry._replace(word=key)
-            if key in merged:
-                merged[key] = _combine(merged[key], entry)
+            if target is merged and entry.phonemes is not None:
+                pronunciations.setdefault(key, []).append(entry.phonemes)
+            if key in target:
+                target[key] = _combine(target[key], entry)
             else:
-                merged[key] = entry
+                target[key] = entry
                 added += 1
         logger.info(f"{spec.name}: +{added} words")
         provenance[spec.name] = SourceProvenance(
@@ -101,6 +153,8 @@ def _merge_sources(
             folded=spec.folding is not None,
             redistributable=sources[spec.source].redistributable,
         )
+    if recipe.syllables_from is not None:
+        merged = _project_reference(pronunciations, reference, vowels)
     final = [
         merged[word] for word in sorted(merged) if merged[word].phonemes is not None
     ]
@@ -177,7 +231,9 @@ def build_pack(
     vowels = _load_vowels(data_dir / "vowels" / f"{recipe.vowels}.txt")
     dict_path = out_dir / "dict.csv"
 
-    merged, source_provenance = _merge_sources(recipe, sources, resolved, data_dir)
+    merged, source_provenance = _merge_sources(
+        recipe, sources, resolved, data_dir, set(vowels)
+    )
     merged = _check_syllables(merged, set(vowels), recipe.strict_syllables)
     write_dict(dict_path, merged)
     logger.info(f"merged dict: {len(merged)} words")

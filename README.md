@@ -111,7 +111,7 @@ caveats: [en](docs/en.md) · [fr](docs/fr.md) · [de](docs/de.md).
 
 | lang | phonetic sources | notes |
 |------|------------------|-------|
-| `en` | CMU (url) + CELEX (local) | CELEX is licensed → `--source celex_en=…`. CMU=GenAm primary, CELEX fills gaps. Words CMU has get no syllabification. |
+| `en` | CMU (url) + CELEX (local) | General American; CELEX is licensed → `--source celex_en=…`. CMU phonemes; CELEX decides the words and gives syllable boundaries and POS. Every entry syllabified. ~41k wordforms. |
 | `fr` | Lexique 4.15 (local) | Single source → `--source lexique4=…/Lexique4.15.txt`. Every entry syllabified. ~171k wordforms. |
 | `de` | CELEX (local) | Single source → `--source celex_de=…`. Adds post-1996 spellings (`dass` next to `daß`). Every entry syllabified. ~314k wordforms. |
 
@@ -122,6 +122,8 @@ Variation is isolated to two things; everything downstream is generic:
 1. **Recipe** — `recipes/<lang>.yaml`: list the dictionaries (name, parser, source,
    folding), the `vowels` key, and `phonemizer_folding`. Order = priority. Prefer a single
    source: merged sources mix pronunciations with syllabifications and POS from other entries.
+   If two are needed, `syllables_from: <name>` projects one's syllable boundaries onto the other's
+   phonemes and keeps only the words both have (`en`).
    Set `strict_syllables: true` to drop entries whose syllables don't each have one vowel
    (with the check off, the build only logs them).
 2. **Folding(s)** — `data/foldings/<lang>/*.csv`: map each source's phoneme set → IPA

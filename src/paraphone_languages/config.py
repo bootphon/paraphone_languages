@@ -86,6 +86,10 @@ class Recipe(pydantic.BaseModel):
     )
     pos_model_source: t.Literal["spacy", "huggingface"] = "spacy"
     dictionaries: list[DictSpec]
+    # Name of the dictionary that decides which words exist and gives their syllabification, POS and
+    # spelling; the other dictionaries only give the phonemes, onto which its syllable boundaries are
+    # projected. Words without phonemes elsewhere, or that can't be aligned, are dropped.
+    syllables_from: str | None = None
     phonemizer_folding: str | None = None  # path under data/foldings
     vowels: str  # key under data/vowels, e.g. "en" -> data/vowels/en.txt
     # Drop entries without a syllabification, with a syllable that doesn't have exactly one vowel,
