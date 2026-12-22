@@ -58,8 +58,8 @@ uv sync          # Python ≥ 3.12; deps: polars, pydantic, PyYAML
 # English (CELEX is licensed — supply it locally):
 paraphone-languages build en --source celex_en=/path/to/CELEX2/english 
 
-# French (all sources public/committed — just needs network for Lexique):
-paraphone-languages build fr
+# French (Lexique 4.15, CC BY-SA: download lexique.org/databases/Lexique/Lexique415.zip and unzip):
+paraphone-languages build fr --source lexique4=/path/to/Lexique4.15.txt
 
 # Deutsche (CELEX is licensed — supply it locally):
 paraphone-languages build de --source celex_de=/path/to/CELEX2/german
@@ -85,7 +85,7 @@ data/
 src/paraphone_languages/
   config.py   # recipe + source schemas (pydantic)
   acquire.py  # resolve a source → file(s): url (download) / data (committed) / local
-  parsers/    # one per source format: cmu, celex, lexique, insee → (word, phonemes, syllables)
+  parsers/    # one per source format: cmu, celex, lexique, lexique4, insee, unidic → (word, phonemes, syllables)
   folding.py  # greedy longest-match phoneme folding + onset computation
   dictionary.py  # the dict.csv reader/writer (polars)
   langpack.py # the <lang>.yaml model + writer
@@ -111,16 +111,19 @@ caveats: [en](docs/en.md) · [fr](docs/fr.md) · [de](docs/de.md).
 
 | lang | phonetic sources | notes |
 |------|------------------|-------|
-| `en` | CMU (url) + CELEX (local) | CELEX is licensed → `--source celex_en=…`. CMU=GenAm primary, CELEX fills gaps (reorder the recipe for British). |
-| `fr` | Lexique (url) + cmu_fr (data) | Lexique primary (carries syllabification). INSEE name lists are committed but not yet merged (word-only; pending a word-list artifact). |
-| `de` | CELEX (local) + WikiPron (data) | CELEX is licensed → `--source celex_de=…`. CELEX primary, WikiPron fills gaps. Largest pack (~337k wordforms). |
+| `en` | CMU (url) + CELEX (local) | CELEX is licensed → `--source celex_en=…`. CMU=GenAm primary, CELEX fills gaps. Words CMU has get no syllabification. |
+| `fr` | Lexique 4.15 (local) | Single source → `--source lexique4=…/Lexique4.15.txt`. Every entry syllabified. ~171k wordforms. |
+| `de` | CELEX (local) | Single source → `--source celex_de=…`. Adds post-1996 spellings (`dass` next to `daß`). Every entry syllabified. ~314k wordforms. |
 
 ## Adding a language
 
 Variation is isolated to two things; everything downstream is generic:
 
 1. **Recipe** — `recipes/<lang>.yaml`: list the dictionaries (name, parser, source,
-   folding), the `vowels` key, and `phonemizer_folding`. Order = priority.
+   folding), the `vowels` key, and `phonemizer_folding`. Order = priority. Prefer a single
+   source: merged sources mix pronunciations with syllabifications and POS from other entries.
+   Set `strict_syllables: true` to drop entries whose syllables don't each have one vowel
+   (with the check off, the build only logs them).
 2. **Folding(s)** — `data/foldings/<lang>/*.csv`: map each source's phoneme set → IPA
    (and `phonemizer.csv` for espeak→IPA).
 3. **Vowels** — `data/vowels/<lang>.txt`: the IPA vowel inventory.
@@ -133,7 +136,10 @@ Then `paraphone-languages build <lang>`.
 
 For each phonetic source in the recipe: **parse** the raw file → `(word, phonemes,
 syllables)`, **fold** phonemes (and syllables) to IPA via the source's folding, then
-**merge** into one dictionary by recipe priority. From the merged dict, onsets are
+**merge** into one dictionary by recipe priority (within a source too: the first entry of a
+word wins, so parsers yield the most frequent reading first), then **check** the
+syllabifications (every syllable has one vowel and the syllables spell the phonemes;
+`strict_syllables` drops failures, otherwise they are logged). From the merged dict, onsets are
 computed and the whole thing is written as `dict.csv` + the inlined `<lang>.yaml`.
 No wuggy lexicon is shipped — paraphone builds that at its wuggy stage from the pack's
 dictionary plus the target corpus.

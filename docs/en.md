@@ -26,9 +26,12 @@ About 173,000 words. Columns (tab-separated): `word`, `phonetic`, `syllabic`, `o
 - **`phonetic`** — space-separated IPA. From CMU (ARPABET folded to IPA via
   `data/foldings/en/cmu.csv`) for CMU words, otherwise from CELEX.
 - **`syllabic`** — syllables joined by `-`, phonemes by space (`b-aʊ-t`). Comes from CELEX. **CMU
-  carries no syllabification, so words only CMU knows have an empty `syllabic` field** — this is a
-  large share of the dictionary (e.g. the apostrophe-forms `'bout`, `'cause`).
-- **`pos`** — one Universal POS tag, from CELEX `esl.cd` word class (joined by word, most frequent
+  carries no syllabification, and a word's phonemes and syllabification come from the same source,
+  so every word CMU has gets an empty `syllabic` field, even when CELEX syllabifies it** (`house`,
+  `table`): about 126,000 of the 173,000 entries. The build logs them (`strict_syllables` is off for
+  this recipe).
+- **`pos`** — one Universal POS tag, from CELEX `esl.cd` word class (the lemma of the CELEX row that
+  gave the word, its most frequent wordform; was: joined by word, most frequent
   lemma wins). Nouns, verbs, adjectives etc.; no proper-noun class in CELEX (paraphone fills PROPN
   from a spaCy model, `en_core_web_sm`).
 - **`ortho_syllabic`** — hyphen-syllabified spelling, from CELEX `eow.cd`.
@@ -38,5 +41,11 @@ Everything is folded to one IPA alphabet. The vowel inventory (syllable nuclei) 
 
 ## Notes
 
-- Rhotic (GenAm): `r*` → `ə ɹ`, and `ɹ` is used throughout.
+- Rhotic (GenAm): CELEX's linking `r*` → `ɹ`, and `ɹ` is used throughout. (Until December 2026
+  `r*` → `ə ɹ`, which doubled the schwa of every `@r*`: `moaner` `m oʊ n ə ə ɹ`, 2,735 entries.)
+- CELEX `E@` (eə) → `ɛ` (`care`). It used to be split into `ɛ` + `ə`.
+- CELEX's centring diphthongs are folded as two vowels (`I@` → `iː ə`, `U@` → `ʊ ə`) to fit the
+  GenAm inventory, but CELEX syllabifies them as one nucleus, so ~1,900 CELEX-only entries have a
+  syllable with two vowels (`abjured` `ə b-dʒ ʊ ə d`). The build logs them.
 - `dict.csv` is wordform-level — inflected forms are separate entries.
+
